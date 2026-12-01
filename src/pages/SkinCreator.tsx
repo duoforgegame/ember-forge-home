@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
-import { PixelEditor } from "@/components/PixelEditor";
+import { PixelEditor, type EditorResult } from "@/components/PixelEditor";
+import { clearAutosave } from "@/lib/skinAutosave";
+import { checkSkin } from "@/lib/skinQuality";
 import { SkinAccountBar } from "@/components/SkinAccountBar";
 import { SkinPreview } from "@/components/SkinPreview";
 import { SkinLanguageSwitcher } from "@/components/SkinLanguageSwitcher";
@@ -52,7 +54,9 @@ export default function SkinCreator() {
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<WeaponCategory | null>(null);
   const [weapon, setWeapon] = useState<Weapon | null>(null);
-  const [result, setResult] = useState<{ dataUrl: string; pixels: PixelDatum[] } | null>(null);
+  const [result, setResult] = useState<EditorResult | null>(null);
+  /** Search over all weapons, skips the category step. */
+  const [query, setQuery] = useState("");
   const [form, setForm] = useState({ skin_name: "", player_name: "", email: "" });
   /** Rarity the artist picks for the skin, shown on its gallery card. */
   const [rarity, setRarity] = useState<SkinRarity | null>(null);
@@ -165,6 +169,7 @@ export default function SkinCreator() {
         rarity,
         dev_note: needsNote ? devNote : null,
       });
+      clearAutosave(weapon.id);
       setStep("done");
     } catch (e) {
       // Turnstile tokens are single use, hand the user a fresh one for the retry.
@@ -193,6 +198,38 @@ export default function SkinCreator() {
     if (s === "editor") return !!weapon;
     return !!result && !!weapon;
   };
+
+  const openWeapon = (w: Weapon) => {
+    setCategory(categories.find((c) => c.id === w.category_id) ?? category);
+    setDraft(null);
+    setResult(null);
+    setWeapon(w);
+    setStep("editor");
+  };
+  const searchHits = query.trim()
+    ? weapons.filter((w) => w.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : [];
+  const quality = step === "submit" && result ? checkSkin(result.pixels, result.paintable) : [];
+  const weaponCard = (w: Weapon) => (
+    <button key={w.id} type="button" className="sc-card" onClick={() => openWeapon(w)}>
+      <span className="sc-card-corner sc-num">
+        {w.canvas_width}×{w.canvas_height}
+      </span>
+      <div className="sc-card-art">
+        {w.template_image_url ? (
+          <img src={w.template_image_url} alt={w.name} loading="lazy" />
+        ) : (
+          <PixelGlyph name="brush" size={36} className="sc-dim" />
+        )}
+      </div>
+      <div className="sc-card-body">
+        <div className="sc-card-name">{w.name}</div>
+        <div className="sc-card-sub" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {t("paintThis")} <PixelGlyph name="next" size={14} />
+        </div>
+      </div>
+    </button>
+  );
 
   return (
     <main className="sc">
@@ -246,40 +283,59 @@ export default function SkinCreator() {
             <PixelSpinner /> {t("loading")}
           </div>
         ) : step === "categories" ? (
-          categories.length === 0 ? (
-            <div className="sc-panel sc-empty">{t("noCategories")}</div>
-          ) : (
-            <div className="sc-grid cats">
-              {categories.map((c) => {
-                const list = weaponsFor(c.id);
-                const art = list.find((w) => w.template_image_url)?.template_image_url;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`sc-tile ${list.length === 0 ? "is-empty" : ""}`}
-                    onClick={() => {
-                      setCategory(c);
-                      setStep("weapons");
-                    }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div className="sc-tile-name">{c.name}</div>
-                      <div className="sc-tile-sub">
-                        {list.length}{" "}
-                        {list.length === 1 ? t("weaponCountOne") : t("weaponCountMany")}
+          <div>
+            <label className="sc-search">
+              <PixelGlyph name="zoomIn" size={20} />
+              <input
+                className="sc-input"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("searchWeapons")}
+                aria-label={t("searchWeapons")}
+              />
+            </label>
+            {query.trim() ? (
+              searchHits.length === 0 ? (
+                <div className="sc-panel sc-empty">{t("noWeaponHits")}</div>
+              ) : (
+                <div className="sc-grid cards">{searchHits.map(weaponCard)}</div>
+              )
+            ) : categories.length === 0 ? (
+              <div className="sc-panel sc-empty">{t("noCategories")}</div>
+            ) : (
+              <div className="sc-grid cats">
+                {categories.map((c) => {
+                  const list = weaponsFor(c.id);
+                  const art = list.find((w) => w.template_image_url)?.template_image_url;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`sc-tile ${list.length === 0 ? "is-empty" : ""}`}
+                      onClick={() => {
+                        setCategory(c);
+                        setStep("weapons");
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div className="sc-tile-name">{c.name}</div>
+                        <div className="sc-tile-sub">
+                          {list.length}{" "}
+                          {list.length === 1 ? t("weaponCountOne") : t("weaponCountMany")}
+                        </div>
                       </div>
-                    </div>
-                    {art && (
-                      <div className="sc-tile-art">
-                        <img src={art} alt="" aria-hidden loading="lazy" />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )
+                      {art && (
+                        <div className="sc-tile-art">
+                          <img src={art} alt="" aria-hidden loading="lazy" />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : step === "weapons" ? (
           <div>
             <div
@@ -303,41 +359,7 @@ export default function SkinCreator() {
             {inCategory.length === 0 ? (
               <div className="sc-panel sc-empty">{t("noWeapons")}</div>
             ) : (
-              <div className="sc-grid cards">
-                {inCategory.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    className="sc-card"
-                    onClick={() => {
-                      setDraft(null);
-                      setResult(null);
-                      setWeapon(w);
-                      setStep("editor");
-                    }}
-                  >
-                    <span className="sc-card-corner sc-num">
-                      {w.canvas_width}×{w.canvas_height}
-                    </span>
-                    <div className="sc-card-art">
-                      {w.template_image_url ? (
-                        <img src={w.template_image_url} alt={w.name} loading="lazy" />
-                      ) : (
-                        <PixelGlyph name="brush" size={36} className="sc-dim" />
-                      )}
-                    </div>
-                    <div className="sc-card-body">
-                      <div className="sc-card-name">{w.name}</div>
-                      <div
-                        className="sc-card-sub"
-                        style={{ display: "flex", alignItems: "center", gap: 8 }}
-                      >
-                        {t("paintThis")} <PixelGlyph name="next" size={14} />
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <div className="sc-grid cards">{inCategory.map(weaponCard)}</div>
             )}
           </div>
         ) : step === "editor" && weapon ? (
@@ -375,32 +397,32 @@ export default function SkinCreator() {
                 <span className="sc-grow">{t("preview")}</span>
               </div>
               <div className="sc-panel-b">
-                <div className="sc-showcase">
-                  <SkinPreview weapon={weapon} pixels={result.pixels} scale={6} />
-                </div>
                 <div
-                  className={`sc-rarity-bar ${picked?.animated ? "is-animated" : ""}`}
-                  style={{ "--rc": picked?.color ?? "var(--sc-line-2)" } as CSSProperties}
+                  key={rarity ?? "none"}
+                  className={`sc-reveal ${picked?.animated ? "is-animated" : ""}`}
+                  style={{ "--rc": picked?.color ?? "#5a5a68" } as CSSProperties}
                 >
-                  {picked ? picked.label : t("rarityNone")}
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div>
-                    <div className="sc-b" style={{ fontSize: 22, color: picked?.color }}>
-                      {form.skin_name.trim() || t("untitledSkin")}
-                    </div>
-                    <div className="sc-dim sc-num">
-                      {weapon.name} · {result.pixels.length} {t("paintedPixels")}
-                    </div>
+                  <span className="sc-card-corner">{t("inGameLook")}</span>
+                  <div className="sc-reveal-art">
+                    <SkinPreview weapon={weapon} pixels={result.pixels} scale={6} />
                   </div>
+                  <div className="sc-reveal-body">
+                    <div className="sc-reveal-name">
+                      {weapon.name} | {form.skin_name.trim() || t("untitledSkin")}
+                    </div>
+                    <div className="sc-reveal-sub">{picked ? picked.label : t("rarityNone")}</div>
+                  </div>
+                </div>
+                <div className="sc-cap">{t("qualityTitle")}</div>
+                <ul className="sc-checks">
+                  {quality.map((q) => (
+                    <li key={q.id} className={q.level}>
+                      <span className="dot" />
+                      <span>{t(`quality_${q.id}`).replace("{0}", String(q.value ?? ""))}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <button type="button" className="sc-btn sm" onClick={() => setStep("editor")}>
                     <PixelGlyph name="pencil" size={16} /> {t("keepEditing")}
                   </button>
@@ -568,7 +590,10 @@ export default function SkinCreator() {
           </div>
         ) : null}
 
-        <CommunityGallery userKey={user?.username ?? null} />
+        <CommunityGallery
+          userKey={user?.username ?? null}
+          weaponNames={[...new Set(weapons.map((w) => w.name))].sort()}
+        />
       </div>
 
       <ScConfirm

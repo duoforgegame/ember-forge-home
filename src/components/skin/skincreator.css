@@ -1726,3 +1726,369 @@ body:has(.sc) [data-sonner-toast] {
 .sc-legacy .bg-\[\#111\] {
   background: rgba(0, 0, 0, 0.35);
 }
+
+/* ---------- editor extras: restore banner, quick start, toggles, sections ---------- */
+
+.sc-banner {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px 12px 18px;
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+.sc-banner::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 5px;
+  background: var(--sc-gold);
+}
+.sc-tips {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.sc-tip {
+  flex: 1 1 220px;
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+.sc-tip .n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #12161a;
+  background: var(--sc-orange);
+  box-shadow: inset 0 0 0 3px var(--sc-rim);
+}
+.sc-tip b {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
+.sc-tip p {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--sc-muted);
+}
+.sc-toggles {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--sc-muted);
+  background: var(--sc-panel-3);
+  box-shadow: inset 0 0 0 3px var(--sc-rim);
+  cursor: pointer;
+}
+.sc-toggle i {
+  width: 12px;
+  height: 12px;
+  background: var(--sc-panel);
+  box-shadow: 0 0 0 2px var(--sc-line-2);
+}
+.sc-toggle[aria-pressed="true"] {
+  color: #fff;
+}
+.sc-toggle[aria-pressed="true"] i {
+  background: var(--sc-green);
+  box-shadow: 0 0 0 2px var(--sc-rim);
+}
+.sc-toggle:focus-visible,
+.sc-ptab:focus-visible {
+  outline: 3px solid var(--sc-gold);
+  outline-offset: 2px;
+}
+.sc-sec {
+  border-top: 3px solid var(--sc-rim);
+  padding-top: 10px;
+}
+.sc-sec > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.sc-sec > summary::-webkit-details-marker {
+  display: none;
+}
+.sc-sec > summary::after {
+  content: "+";
+  font-size: 20px;
+  color: var(--sc-muted);
+}
+.sc-sec[open] > summary::after {
+  content: "-";
+}
+.sc-sec > summary:hover {
+  color: #fff;
+}
+.sc-sec-b {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sc-palette-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sc-ptab {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--sc-muted);
+  background: var(--sc-panel-3);
+  box-shadow: inset 0 0 0 2px var(--sc-rim);
+  cursor: pointer;
+}
+.sc-ptab:hover {
+  color: #fff;
+}
+.sc-ptab[aria-selected="true"] {
+  color: #12161a;
+  background: var(--sc-orange);
+}
+
+/* ---------- weapon search ---------- */
+
+.sc-search {
+  position: relative;
+  margin-bottom: 16px;
+}
+.sc-search .sc-input {
+  height: 52px;
+  padding-left: 46px;
+  font-size: 20px;
+}
+.sc-search .sc-glyph {
+  position: absolute;
+  left: 15px;
+  top: 16px;
+  color: var(--sc-dim);
+  pointer-events: none;
+}
+
+/* ---------- quality check ---------- */
+
+.sc-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc-checks li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--sc-muted);
+  background: var(--sc-panel-3);
+  box-shadow: inset 0 0 0 3px var(--sc-rim);
+}
+.sc-checks li .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  background: var(--sc-gold);
+  box-shadow: 0 0 0 2px var(--sc-rim);
+}
+.sc-checks li.ok .dot {
+  background: var(--sc-green);
+}
+
+/* ---------- in game card reveal ---------- */
+
+.sc-reveal {
+  --rc: #5a5a68;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(to top, color-mix(in srgb, var(--rc) 45%, #17171c) 0%, #17171c 78%);
+  box-shadow: inset 0 -6px 0 var(--rc), inset 0 0 0 3px var(--sc-rim);
+  animation: sc-reveal 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.sc-reveal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--rc) 40%, rgba(255, 255, 255, 0.5)) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: sc-sweep 0.9s ease-out 0.25s both;
+}
+.sc-reveal .sc-reveal-art {
+  min-height: 220px;
+  padding: 36px 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sc-reveal .sc-reveal-art > div {
+  filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 0 18px color-mix(in srgb, var(--rc) 55%, transparent));
+}
+.sc-reveal-body {
+  padding: 4px 18px 20px;
+  text-align: center;
+}
+.sc-reveal-name {
+  font-size: 28px;
+  font-weight: bold;
+  text-shadow: var(--sc-outline);
+}
+.sc-reveal-sub {
+  margin-top: 4px;
+  font-size: 17px;
+  color: color-mix(in srgb, var(--rc) 60%, #fff);
+}
+.sc-reveal .sc-card-corner {
+  left: 12px;
+  top: 10px;
+}
+.sc-reveal.is-animated {
+  box-shadow: inset 0 0 0 3px var(--sc-rim);
+}
+.sc-reveal.is-animated::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background-image: linear-gradient(90deg, #ff7400, #ffd27a, #ff7400, #b95400, #ff7400);
+  background-size: 300% 100%;
+  animation: sc-exotic 2.4s linear infinite;
+}
+@keyframes sc-reveal {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+@keyframes sc-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- gallery filters and detail ---------- */
+
+.sc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.sc-filters .sc-input {
+  flex: 1 1 220px;
+  height: 40px;
+  font-size: 16px;
+}
+.sc-select {
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  font-size: 16px;
+  color: #fff;
+  background: var(--sc-panel-3);
+  box-shadow: inset 0 0 0 3px var(--sc-rim);
+  cursor: pointer;
+}
+.sc-select:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--sc-orange);
+}
+.sc-chip.rar {
+  padding: 0 12px;
+  height: 34px;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--rc) 60%, #fff);
+}
+.sc-chip.rar[aria-pressed="true"] {
+  color: #fff;
+  background: color-mix(in srgb, var(--rc) 45%, var(--sc-panel));
+  box-shadow: inset 0 0 0 3px var(--rc);
+}
+button.sc-card-open {
+  all: unset;
+  display: block;
+  cursor: zoom-in;
+}
+button.sc-card-open:focus-visible {
+  outline: 3px solid var(--sc-gold);
+  outline-offset: -3px;
+}
+.sc-artist {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-size: 16px;
+  color: var(--sc-dim);
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-artist:hover {
+  color: var(--sc-orange);
+}
+.sc-detail-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 0%, rgba(255, 210, 150, 0.14), transparent 75%),
+    radial-gradient(circle, rgba(0, 0, 0, 0.55) 2px, transparent 2.5px) 0 0 / 18px 18px,
+    #4a3a2c;
+  box-shadow: inset 0 0 0 3px var(--sc-rim), inset 0 0 0 9px #2b211a, inset 0 0 0 12px var(--sc-rim);
+}
+.sc-detail-art > div {
+  filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-reveal,
+  .sc-reveal::after,
+  .sc-reveal.is-animated::before {
+    animation: none;
+  }
+  .sc-reveal::after {
+    display: none;
+  }
+}

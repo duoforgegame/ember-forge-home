@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
-import { PALETTE, type PixelDatum, type Weapon } from "@/lib/skincreator";
+import { PALETTE, PRESET_PALETTES, type PixelDatum, type Weapon } from "@/lib/skincreator";
 import {
   saveSkinDraft,
   listMyPalettes,
@@ -8,22 +15,35 @@ import {
   deleteMyPalette,
   type SkinPalette,
 } from "@/lib/skinauth";
+import {
+  clearAutosave,
+  readAutosave,
+  readFlag,
+  writeAutosave,
+  writeFlag,
+  type Autosave,
+} from "@/lib/skinAutosave";
 import { useSkinT } from "@/lib/skin-i18n";
 import { PixelGlyph, PixelSpinner, type GlyphName } from "@/components/skin/PixelGlyph";
 import { ScConfirm } from "@/components/skin/ScDialog";
 
-type Tool = "brush" | "eraser" | "fill" | "picker" | "pan";
+type Tool = "brush" | "eraser" | "fill" | "picker" | "line" | "rect" | "shade" | "pan";
 
 const TOOLS: { id: Tool; labelKey: string; icon: GlyphName; key: string }[] = [
   { id: "brush", labelKey: "toolBrush", icon: "brush", key: "B" },
   { id: "eraser", labelKey: "toolEraser", icon: "eraser", key: "E" },
   { id: "fill", labelKey: "toolFill", icon: "fill", key: "G" },
   { id: "picker", labelKey: "toolPicker", icon: "picker", key: "I" },
+  { id: "line", labelKey: "toolLine", icon: "line", key: "L" },
+  { id: "rect", labelKey: "toolRect", icon: "rect", key: "R" },
+  { id: "shade", labelKey: "toolShade", icon: "shade", key: "S" },
   { id: "pan", labelKey: "toolPan", icon: "pan", key: "H" },
 ];
 
 const MIN_ZOOM = 2;
 const MAX_ZOOM = 40;
+
+export type EditorResult = { dataUrl: string; pixels: PixelDatum[]; paintable: number };
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
@@ -75,6 +95,24 @@ const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
   (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 
+/** Collapsible block in the colour panel. */
+function Section({
+  title,
+  open = true,
+  children,
+}: {
+  title: ReactNode;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="sc-sec" open={open}>
+      <summary className="sc-cap">{title}</summary>
+      <div className="sc-sec-b">{children}</div>
+    </details>
+  );
+}
+
 export function PixelEditor({
   weapon,
   onBack,
@@ -87,7 +125,7 @@ export function PixelEditor({
 }: {
   weapon: Weapon;
   onBack: () => void;
-  onFinish: (result: { dataUrl: string; pixels: PixelDatum[] }) => void;
+  onFinish: (result: EditorResult) => void;
   /** Called when the painting gets unsaved changes or loses them (saved / submitted). */
   onDirtyChange?: (dirty: boolean) => void;
   signedIn: boolean;
@@ -106,10 +144,12 @@ export function PixelEditor({
   const undoRef = useRef<Uint8ClampedArray[]>([]);
   const redoRef = useRef<Uint8ClampedArray[]>([]);
   const drawingRef = useRef(false);
-  /** True while the current stroke erases (eraser tool or right mouse button). */
-  const strokeEraseRef = useRef(false);
+  /** True while the current stroke erases / darkens (eraser tool or right mouse button). */
+  const strokeAltRef = useRef(false);
   /** Last pixel of the current stroke, so fast moves are joined with a line instead of leaving gaps. */
   const lastRef = useRef<{ x: number; y: number } | null>(null);
+  /** Line and rectangle tools: start pixel and the layer before the shape, redrawn on every move. */
+  const shapeRef = useRef<{ x: number; y: number; before: Uint8ClampedArray } | null>(null);
   /** Pixels already touched by the current stroke, so opacity never stacks twice. */
   const strokeRef = useRef<Set<number>>(new Set());
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +159,8 @@ export function PixelEditor({
   const maskRef = useRef<Uint8Array>(new Uint8Array(W * H).fill(1));
   /** RGBA of the original template, used as colour region boundaries for the fill tool. */
   const tplDataRef = useRef<Uint8ClampedArray | null>(null);
+  /** Per pixel light factor of the template (1 = average), for "keep weapon shading". */
+  const shadeRef = useRef<Float32Array | null>(null);
 
   const [tool, setTool] = useState<Tool>("brush");
   const [color, setColor] = useState("#ef7d57");
@@ -126,13 +168,15 @@ export function PixelEditor({
   const [alpha, setAlpha] = useState(100);
   const [brightness, setBrightness] = useState(0);
   const [brushSize, setBrushSize] = useState(1);
+  const [keepShade, setKeepShade] = useState(true);
+  const [texture, setTexture] = useState(false);
   const [scale, setScale] = useState(() => Math.max(6, Math.min(24, Math.floor(720 / W) || 14)));
   const [showTemplate, setShowTemplate] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [painted, setPainted] = useState(0);
-  const [, setHistoryTick] = useState(0);
+  const [historyTick, setHistoryTick] = useState(0);
   const [maskReady, setMaskReady] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(initialDraftId ?? null);
@@ -141,11 +185,17 @@ export function PixelEditor({
   const [savingDraft, setSavingDraft] = useState(false);
   const paintColor = adjustBrightness(color, brightness);
   const [recent, setRecent] = useState<string[]>([]);
+  const [paletteId, setPaletteId] = useState("basic");
   const [customColors, setCustomColors] = useState<string[]>([]);
   const [palettes, setPalettes] = useState<SkinPalette[]>([]);
   const [paletteName, setPaletteName] = useState("");
   const [savingPalette, setSavingPalette] = useState(false);
   const [confirmDeletePalette, setConfirmDeletePalette] = useState<string | null>(null);
+  const [showTips, setShowTips] = useState(() => !readFlag("tips_seen"));
+  /** Local autosave from an earlier visit, offered once when the editor opens empty. */
+  const [restore, setRestore] = useState<Autosave | null>(() =>
+    initialPixels?.length ? null : readAutosave(weapon.id),
+  );
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -244,22 +294,29 @@ export function PixelEditor({
     redraw();
   }, [redraw]);
 
+  const loadPixels = useCallback(
+    (pixels: PixelDatum[]) => {
+      const buf = new Uint8ClampedArray(W * H * 4);
+      for (const p of pixels) {
+        if (p.x < 0 || p.y < 0 || p.x >= W || p.y >= H) continue;
+        const i = (p.y * W + p.x) * 4;
+        buf[i] = p.r;
+        buf[i + 1] = p.g;
+        buf[i + 2] = p.b;
+        buf[i + 3] = p.a;
+      }
+      bufRef.current = buf;
+      undoRef.current = [];
+      redoRef.current = [];
+      redraw();
+    },
+    [W, H, redraw],
+  );
+
   /** Restore a saved draft's paint layer into the working buffer. */
   useEffect(() => {
     if (!initialPixels?.length) return;
-    const buf = new Uint8ClampedArray(W * H * 4);
-    for (const p of initialPixels) {
-      if (p.x < 0 || p.y < 0 || p.x >= W || p.y >= H) continue;
-      const i = (p.y * W + p.x) * 4;
-      buf[i] = p.r;
-      buf[i + 1] = p.g;
-      buf[i + 2] = p.b;
-      buf[i + 3] = p.a;
-    }
-    bufRef.current = buf;
-    undoRef.current = [];
-    redoRef.current = [];
-    redraw();
+    loadPixels(initialPixels);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPixels, W, H]);
 
@@ -286,6 +343,7 @@ export function PixelEditor({
   useEffect(() => {
     maskRef.current = new Uint8Array(W * H).fill(1);
     tplDataRef.current = null;
+    shadeRef.current = null;
     setMaskReady(false);
     if (!weapon.template_image_url) {
       drawMaskOverlay();
@@ -323,6 +381,25 @@ export function PixelEditor({
           maskRef.current = mask;
           setMaskReady(true);
         }
+
+        // Light factor per pixel: template brightness against the weapon's average. Painting with
+        // "keep weapon shading" multiplies the colour by it, so edges, seams and highlights stay.
+        const lum = new Float32Array(W * H);
+        let sum = 0;
+        let count = 0;
+        for (let i = 0; i < W * H; i++) {
+          const o = i * 4;
+          lum[i] = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+          if (mask[i]) {
+            sum += lum[i];
+            count++;
+          }
+        }
+        const avg = count ? sum / count : 128;
+        const shade = new Float32Array(W * H);
+        for (let i = 0; i < W * H; i++)
+          shade[i] = Math.max(0.55, Math.min(1.45, 1 + (lum[i] / Math.max(1, avg) - 1) * 0.85));
+        shadeRef.current = shade;
       } catch {
         /* cross-origin template: keep the whole canvas paintable */
       }
@@ -337,6 +414,14 @@ export function PixelEditor({
       cancelled = true;
     };
   }, [weapon.template_image_url, W, H, drawMaskOverlay, redraw]);
+
+  // Local autosave a moment after every change, so a closed tab or a crash loses nothing.
+  useEffect(() => {
+    if (!dirty) return;
+    const id = window.setTimeout(() => writeAutosave(weapon.id, collectPixels(), draftName), 700);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyTick, dirty, draftName, weapon.id]);
 
   const paintable = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < W && y < H && maskRef.current[y * W + x] === 1;
@@ -368,6 +453,27 @@ export function PixelEditor({
     setHistoryTick((n) => n + 1);
   };
 
+  /** Brush colour for one pixel: base colour, then the weapon's light and an optional grain. */
+  const colorAt = (idx: number): [number, number, number] => {
+    let [r, g, b] = hexToRgb(paintColor);
+    const f = keepShade ? (shadeRef.current?.[idx] ?? 1) : 1;
+    let k = f;
+    if (texture) k *= 1 + (Math.random() - 0.5) * 0.14;
+    if (k !== 1) {
+      // Brighter than average lifts towards white, darker scales down, so dark paint still gets highlights.
+      const apply = (c: number) =>
+        k > 1 ? c + (255 - c) * Math.min(1, (k - 1) * 0.7) + c * (k - 1) * 0.3 : c * k;
+      r = apply(r);
+      g = apply(g);
+      b = apply(b);
+    }
+    return [
+      Math.round(Math.min(255, r)),
+      Math.round(Math.min(255, g)),
+      Math.round(Math.min(255, b)),
+    ];
+  };
+
   const setPixel = (x: number, y: number, erase: boolean) => {
     if (!paintable(x, y)) return;
     const buf = bufRef.current;
@@ -381,7 +487,7 @@ export function PixelEditor({
     // Each pixel is painted at most once per stroke, so opacity stays as chosen.
     if (strokeRef.current.has(key)) return;
     strokeRef.current.add(key);
-    const [r, g, b] = hexToRgb(paintColor);
+    const [r, g, b] = colorAt(key);
     const a = Math.round((alpha / 100) * 255);
     // alpha-composite over the existing pixel so partial transparency stacks predictably
     const sa = a / 255;
@@ -397,23 +503,42 @@ export function PixelEditor({
     buf[i + 3] = Math.round(outA * 255);
   };
 
+  /** Shade tool: lightens (or darkens) already painted pixels a little, once per stroke. */
+  const shadePixel = (x: number, y: number, darken: boolean) => {
+    if (!paintable(x, y)) return;
+    const key = y * W + x;
+    const i = key * 4;
+    const buf = bufRef.current;
+    if (!buf[i + 3] || strokeRef.current.has(key)) return;
+    strokeRef.current.add(key);
+    const [r, g, b] = hexToRgb(
+      adjustBrightness(rgbToHex(buf[i], buf[i + 1], buf[i + 2]), darken ? -7 : 7),
+    );
+    buf[i] = r;
+    buf[i + 1] = g;
+    buf[i + 2] = b;
+  };
+
   /** Brush stamp: a square of brushSize pixels centred on (x, y). */
-  const stamp = (x: number, y: number, erase: boolean) => {
+  const stamp = (x: number, y: number, alt: boolean) => {
     const off = Math.floor((brushSize - 1) / 2);
     for (let dy = 0; dy < brushSize; dy++) {
-      for (let dx = 0; dx < brushSize; dx++) setPixel(x - off + dx, y - off + dy, erase);
+      for (let dx = 0; dx < brushSize; dx++) {
+        if (tool === "shade") shadePixel(x - off + dx, y - off + dy, alt);
+        else setPixel(x - off + dx, y - off + dy, alt);
+      }
     }
   };
 
   /** Bresenham line between two pixels, stamping every step. */
-  const line = (x0: number, y0: number, x1: number, y1: number, erase: boolean) => {
+  const line = (x0: number, y0: number, x1: number, y1: number, alt: boolean) => {
     const dx = Math.abs(x1 - x0);
     const dy = -Math.abs(y1 - y0);
     const sx = x0 < x1 ? 1 : -1;
     const sy = y0 < y1 ? 1 : -1;
     let err = dx + dy;
     for (;;) {
-      stamp(x0, y0, erase);
+      stamp(x0, y0, alt);
       if (x0 === x1 && y0 === y1) break;
       const e2 = 2 * err;
       if (e2 >= dy) {
@@ -427,21 +552,43 @@ export function PixelEditor({
     }
   };
 
+  /** Rectangle outline (or filled with Shift) between two corners. */
+  const rect = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    erase: boolean,
+    filled: boolean,
+  ) => {
+    const [ax, bx] = x0 < x1 ? [x0, x1] : [x1, x0];
+    const [ay, by] = y0 < y1 ? [y0, y1] : [y1, y0];
+    if (filled) {
+      for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) stamp(x, y, erase);
+      return;
+    }
+    line(ax, ay, bx, ay, erase);
+    line(bx, ay, bx, by, erase);
+    line(bx, by, ax, by, erase);
+    line(ax, by, ax, ay, erase);
+  };
+
   /** Tolerance (per channel, squared distance) for template colour regions. */
   const TPL_TOLERANCE = 32;
 
   /**
    * Flood fill bounded by: the painted layer's own colour edges, the weapon's
    * alpha mask, and the colour regions of the original template (barrel, grip,
-   * stock, etc. stay separate fill areas).
+   * stock, etc. stay separate fill areas). With shading or grain on, painted
+   * pixels are not one exact colour any more, so "painted or not" decides instead.
    */
   const floodFill = (x: number, y: number, erase: boolean) => {
     if (!paintable(x, y)) return false;
     const buf = bufRef.current;
     const tpl = tplDataRef.current;
-    const at = (px: number, py: number) => (py * W + px) * 4;
-    const start = at(x, y);
+    const start = (y * W + x) * 4;
     const target = [buf[start], buf[start + 1], buf[start + 2], buf[start + 3]];
+    const relaxed = keepShade || texture;
     const tplTarget = tpl ? [tpl[start], tpl[start + 1], tpl[start + 2]] : null;
     const sameTemplateRegion = (p: number) => {
       if (!tpl || !tplTarget) return true;
@@ -450,9 +597,20 @@ export function PixelEditor({
       const db = tpl[p + 2] - tplTarget[2];
       return Math.sqrt(dr * dr + dg * dg + db * db) <= TPL_TOLERANCE;
     };
-    const [r, g, b] = erase ? [0, 0, 0] : hexToRgb(paintColor);
+    const matches = (p: number) =>
+      relaxed
+        ? buf[p + 3] > 0 === target[3] > 0
+        : buf[p] === target[0] &&
+          buf[p + 1] === target[1] &&
+          buf[p + 2] === target[2] &&
+          buf[p + 3] === target[3];
     const a = erase ? 0 : Math.round((alpha / 100) * 255);
-    if (target[0] === r && target[1] === g && target[2] === b && target[3] === a) return false;
+    if (!relaxed && !erase) {
+      const [r, g, b] = hexToRgb(paintColor);
+      if (target[0] === r && target[1] === g && target[2] === b && target[3] === a) return false;
+    }
+    if (erase && target[3] === 0) return false;
+    const region: number[] = [];
     const stack: [number, number][] = [[x, y]];
     const seen = new Uint8Array(W * H);
     while (stack.length) {
@@ -461,22 +619,24 @@ export function PixelEditor({
       const idx = cy * W + cx;
       if (seen[idx]) continue;
       const p = idx * 4;
-      if (
-        buf[p] !== target[0] ||
-        buf[p + 1] !== target[1] ||
-        buf[p + 2] !== target[2] ||
-        buf[p + 3] !== target[3]
-      )
-        continue;
-      if (!sameTemplateRegion(p)) continue;
+      if (!matches(p) || !sameTemplateRegion(p)) continue;
       seen[idx] = 1;
+      region.push(idx);
+      stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    }
+    for (const idx of region) {
+      const p = idx * 4;
+      if (erase) {
+        buf[p] = buf[p + 1] = buf[p + 2] = buf[p + 3] = 0;
+        continue;
+      }
+      const [r, g, b] = colorAt(idx);
       buf[p] = r;
       buf[p + 1] = g;
       buf[p + 2] = b;
       buf[p + 3] = a;
-      stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
-    return true;
+    return region.length > 0;
   };
 
   const pick = (x: number, y: number) => {
@@ -515,26 +675,29 @@ export function PixelEditor({
       pick(x, y);
       return;
     }
-    const erase = tool === "eraser" || e.button === 2;
+    const alt = tool === "eraser" || e.button === 2;
     if (tool === "fill") {
       const before = new Uint8ClampedArray(bufRef.current);
-      if (floodFill(x, y, erase)) {
+      if (floodFill(x, y, alt)) {
         undoRef.current.push(before);
         redoRef.current = [];
         setDirty(true);
         setHistoryTick((n) => n + 1);
-        if (!erase) rememberColor(paintColor);
+        if (!alt) rememberColor(paintColor);
         redraw();
       }
       return;
     }
     pushUndo();
     strokeRef.current = new Set();
-    strokeEraseRef.current = erase;
+    strokeAltRef.current = alt;
     drawingRef.current = true;
     lastRef.current = { x, y };
-    if (!erase) rememberColor(paintColor);
-    stamp(x, y, erase);
+    if (!alt && tool !== "shade") rememberColor(paintColor);
+    if (tool === "line" || tool === "rect") {
+      shapeRef.current = { x, y, before: new Uint8ClampedArray(bufRef.current) };
+    }
+    stamp(x, y, alt);
     redraw();
   };
 
@@ -554,7 +717,16 @@ export function PixelEditor({
     if (!drawingRef.current) return;
     const last = lastRef.current ?? { x, y };
     if (last.x === x && last.y === y) return;
-    line(last.x, last.y, x, y, strokeEraseRef.current);
+    const shape = shapeRef.current;
+    if (shape) {
+      // Shapes follow the pointer: start again from the layer before the shape every move.
+      bufRef.current = new Uint8ClampedArray(shape.before);
+      strokeRef.current = new Set();
+      if (tool === "rect") rect(shape.x, shape.y, x, y, strokeAltRef.current, e.shiftKey);
+      else line(shape.x, shape.y, x, y, strokeAltRef.current);
+    } else {
+      line(last.x, last.y, x, y, strokeAltRef.current);
+    }
     lastRef.current = { x, y };
     redraw();
   };
@@ -563,6 +735,8 @@ export function PixelEditor({
     drawingRef.current = false;
     panRef.current = null;
     lastRef.current = null;
+    shapeRef.current = null;
+    setHistoryTick((n) => n + 1);
   };
 
   const clearAll = () => {
@@ -610,8 +784,15 @@ export function PixelEditor({
       toast.error(t("emptySkin"));
       return;
     }
+    let paintableCount = 0;
+    for (let i = 0; i < maskRef.current.length; i++) paintableCount += maskRef.current[i];
+    writeAutosave(weapon.id, pixels, draftName);
     setDirty(false);
-    onFinish({ dataUrl: layerCanvas(pixels).toDataURL("image/png"), pixels });
+    onFinish({
+      dataUrl: layerCanvas(pixels).toDataURL("image/png"),
+      pixels,
+      paintable: paintableCount,
+    });
   };
 
   /** The How it works guide promises a transparent PNG download at any time. */
@@ -638,6 +819,7 @@ export function PixelEditor({
       });
       setDraftId(id);
       setDirty(false);
+      clearAutosave(weapon.id);
       toast.success(t("draftSaved"));
     } catch (e) {
       toast.error((e as Error).message || t("draftSaveFailed"));
@@ -733,14 +915,64 @@ export function PixelEditor({
     return () => sc.removeEventListener("wheel", onWheel);
   }, []);
 
+  // Two finger pinch on touch screens zooms, like Ctrl + wheel on desktop.
+  useEffect(() => {
+    const sc = scrollRef.current;
+    if (!sc) return;
+    let start = 0;
+    const dist = (e: TouchEvent) =>
+      Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY,
+      );
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        start = dist(e);
+        drawingRef.current = false;
+      }
+    };
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !start) return;
+      e.preventDefault();
+      const d = dist(e);
+      if (Math.abs(d - start) > 24) {
+        zoomBy(d > start ? 2 : -2);
+        start = d;
+      }
+    };
+    const onEnd = () => {
+      start = 0;
+    };
+    sc.addEventListener("touchstart", onStart, { passive: true });
+    sc.addEventListener("touchmove", onMove, { passive: false });
+    sc.addEventListener("touchend", onEnd);
+    return () => {
+      sc.removeEventListener("touchstart", onStart);
+      sc.removeEventListener("touchmove", onMove);
+      sc.removeEventListener("touchend", onEnd);
+    };
+  }, []);
+
   const cssW = W * scale;
   const cssH = H * scale;
   const previewScale = Math.max(1, Math.min(4, Math.floor(240 / W)));
   const panning = tool === "pan" || spaceHeld;
   const cursorOff = Math.floor((brushSize - 1) / 2);
-  const showCursor = hover && !panning && (tool === "brush" || tool === "eraser");
+  const showCursor =
+    hover &&
+    !panning &&
+    (tool === "brush" ||
+      tool === "eraser" ||
+      tool === "shade" ||
+      tool === "line" ||
+      tool === "rect");
   const pct = (v: number, min: number, max: number) =>
     ({ "--v": `${((v - min) / (max - min)) * 100}%` }) as CSSProperties;
+  const paletteColors =
+    paletteId === "basic"
+      ? PALETTE
+      : (PRESET_PALETTES.find((p) => p.id === paletteId)?.colors ?? PALETTE);
+  const savedAgo = restore ? Math.max(1, Math.round((Date.now() - restore.savedAt) / 60000)) : 0;
 
   return (
     <div>
@@ -755,11 +987,21 @@ export function PixelEditor({
           </span>
           {dirty && (
             <span className="sc-tag" style={{ "--tc": "var(--sc-gold)" } as CSSProperties}>
-              {t("unsaved")}
+              {t("autosaved")}
             </span>
           )}
         </div>
         <div className="sc-ed-actions">
+          <button
+            type="button"
+            className="sc-btn sq"
+            onClick={() => setShowTips((v) => !v)}
+            title={t("quickStart")}
+            aria-label={t("quickStart")}
+            aria-pressed={showTips}
+          >
+            <PixelGlyph name="help" size={18} />
+          </button>
           <button
             type="button"
             className="sc-btn sq"
@@ -787,6 +1029,78 @@ export function PixelEditor({
           </button>
         </div>
       </div>
+
+      {restore && (
+        <div className="sc-panel sc-banner">
+          <PixelGlyph name="save" size={20} className="sc-gold" />
+          <div className="sc-grow">
+            <b>{t("restoreTitle")}</b>{" "}
+            <span className="sc-muted">
+              {t("restoreBody")
+                .replace("{0}", String(restore.pixels.length))
+                .replace("{1}", String(savedAgo))}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="sc-btn sm is-orange"
+            onClick={() => {
+              loadPixels(restore.pixels);
+              if (restore.draftName && !draftName) setDraftName(restore.draftName);
+              setDirty(true);
+              setRestore(null);
+            }}
+          >
+            {t("restore")}
+          </button>
+          <button
+            type="button"
+            className="sc-btn sm is-ghost"
+            onClick={() => {
+              clearAutosave(weapon.id);
+              setRestore(null);
+            }}
+          >
+            {t("discard")}
+          </button>
+        </div>
+      )}
+
+      {showTips && (
+        <div className="sc-panel sc-tips">
+          <div className="sc-tip">
+            <span className="n">1</span>
+            <div>
+              <b>{t("tip1Title")}</b>
+              <p>{t("tip1Body")}</p>
+            </div>
+          </div>
+          <div className="sc-tip">
+            <span className="n">2</span>
+            <div>
+              <b>{t("tip2Title")}</b>
+              <p>{t("tip2Body")}</p>
+            </div>
+          </div>
+          <div className="sc-tip">
+            <span className="n">3</span>
+            <div>
+              <b>{t("tip3Title")}</b>
+              <p>{t("tip3Body")}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="sc-btn sm is-orange"
+            onClick={() => {
+              writeFlag("tips_seen");
+              setShowTips(false);
+            }}
+          >
+            {t("gotIt")}
+          </button>
+        </div>
+      )}
 
       <div className="sc-ed">
         {/* Tool rail, like the icon column on the left of the game HUD */}
@@ -903,12 +1217,32 @@ export function PixelEditor({
                 </button>
               ))}
             </div>
+            <div className="sc-toggles">
+              <button
+                type="button"
+                className="sc-toggle"
+                aria-pressed={keepShade}
+                onClick={() => setKeepShade((v) => !v)}
+                title={t("keepShadeHint")}
+              >
+                <i /> {t("keepShade")}
+              </button>
+              <button
+                type="button"
+                className="sc-toggle"
+                aria-pressed={texture}
+                onClick={() => setTexture((v) => !v)}
+                title={t("textureHint")}
+              >
+                <i /> {t("texture")}
+              </button>
+            </div>
             <div className="sc-readout sc-num">
               <span>
                 X <b>{hover ? hover.x : "-"}</b> Y <b>{hover ? hover.y : "-"}</b>
               </span>
               <span>
-                <b>{painted}</b> {t("paintedPixels")}
+                <b>{painted}</b> px
               </span>
             </div>
           </div>
@@ -962,9 +1296,13 @@ export function PixelEditor({
                 onPointerCancel={endStroke}
                 onPointerLeave={() => {
                   setHover(null);
-                  if (!drawingRef.current) endStroke();
+                  if (!drawingRef.current) {
+                    panRef.current = null;
+                  }
                 }}
-                onLostPointerCapture={endStroke}
+                onLostPointerCapture={() => {
+                  if (drawingRef.current || panRef.current) endStroke();
+                }}
                 onContextMenu={(e) => e.preventDefault()}
               />
               {showGrid && scale >= 6 && (
@@ -988,8 +1326,11 @@ export function PixelEditor({
                     top: (hover.y - cursorOff) * scale,
                     width: brushSize * scale,
                     height: brushSize * scale,
-                    background: tool === "brush" ? paintColor : "transparent",
-                    opacity: tool === "brush" ? 0.75 : 1,
+                    background:
+                      tool === "brush" || tool === "line" || tool === "rect"
+                        ? paintColor
+                        : "transparent",
+                    opacity: tool === "eraser" || tool === "shade" ? 1 : 0.75,
                   }}
                 />
               )}
@@ -1016,10 +1357,12 @@ export function PixelEditor({
               </div>
             </div>
             <div className="sc-panel sc-keys">
-              <kbd>B E G I H</kbd>
+              <kbd>B E G I L R S H</kbd>
               <span>{t("keyTools")}</span>
               <kbd>{t("rightClick")}</kbd>
               <span>{t("keyErase")}</span>
+              <kbd>Shift</kbd>
+              <span>{t("keyShift")}</span>
               <kbd>Space</kbd>
               <span>{t("keyPan")}</span>
               <kbd>Ctrl + Z / Y</kbd>
@@ -1071,12 +1414,23 @@ export function PixelEditor({
               </div>
             </div>
 
-            <div>
-              <div className="sc-cap" style={{ marginBottom: 8 }}>
-                {t("palette")}
+            <Section title={t("palette")}>
+              <div className="sc-palette-tabs" role="tablist" aria-label={t("palette")}>
+                {[{ id: "basic", name: t("paletteBasic") }, ...PRESET_PALETTES].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={paletteId === p.id}
+                    className="sc-ptab"
+                    onClick={() => setPaletteId(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
               </div>
               <div className="sc-palette">
-                {PALETTE.map((c) => (
+                {paletteColors.map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -1089,72 +1443,68 @@ export function PixelEditor({
                   />
                 ))}
               </div>
-            </div>
+              {recent.length > 0 && (
+                <>
+                  <div className="sc-cap" style={{ marginTop: 4 }}>
+                    {t("recentColours")}
+                  </div>
+                  <div className="sc-swatches">
+                    {recent.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        title={c}
+                        aria-label={c}
+                        className="sc-swatch"
+                        onClick={() => chooseColor(c)}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </Section>
 
-            {recent.length > 0 && (
-              <div>
-                <div className="sc-cap" style={{ marginBottom: 8 }}>
-                  {t("recentColours")}
+            <Section title={t("brushSettings")}>
+              <div className="sc-field">
+                <div className="sc-slider-row">
+                  <span className="sc-label">{t("brightness")}</span>
+                  <span className="sc-num sc-b">
+                    {brightness > 0 ? `+${brightness}` : brightness}
+                  </span>
                 </div>
-                <div className="sc-swatches">
-                  {recent.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      title={c}
-                      aria-label={c}
-                      className="sc-swatch"
-                      onClick={() => chooseColor(c)}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
+                <input
+                  type="range"
+                  className="sc-range"
+                  min={-50}
+                  max={50}
+                  step={1}
+                  value={brightness}
+                  style={pct(brightness, -50, 50)}
+                  onChange={(e) => setBrightness(Number(e.target.value))}
+                  onDoubleClick={() => setBrightness(0)}
+                  aria-label={t("brightness")}
+                />
+              </div>
+              <div className="sc-field">
+                <div className="sc-slider-row">
+                  <span className="sc-label">{t("brushOpacity")}</span>
+                  <span className="sc-num sc-b">{alpha}%</span>
                 </div>
+                <input
+                  type="range"
+                  className="sc-range"
+                  min={0}
+                  max={100}
+                  value={alpha}
+                  style={pct(alpha, 0, 100)}
+                  onChange={(e) => setAlpha(Number(e.target.value))}
+                  aria-label={t("brushOpacity")}
+                />
               </div>
-            )}
+            </Section>
 
-            <div className="sc-field">
-              <div className="sc-slider-row">
-                <span className="sc-label">{t("brightness")}</span>
-                <span className="sc-num sc-b">
-                  {brightness > 0 ? `+${brightness}` : brightness}
-                </span>
-              </div>
-              <input
-                type="range"
-                className="sc-range"
-                min={-50}
-                max={50}
-                step={1}
-                value={brightness}
-                style={pct(brightness, -50, 50)}
-                onChange={(e) => setBrightness(Number(e.target.value))}
-                onDoubleClick={() => setBrightness(0)}
-                aria-label={t("brightness")}
-              />
-            </div>
-
-            <div className="sc-field">
-              <div className="sc-slider-row">
-                <span className="sc-label">{t("brushOpacity")}</span>
-                <span className="sc-num sc-b">{alpha}%</span>
-              </div>
-              <input
-                type="range"
-                className="sc-range"
-                min={0}
-                max={100}
-                value={alpha}
-                style={pct(alpha, 0, 100)}
-                onChange={(e) => setAlpha(Number(e.target.value))}
-                aria-label={t("brushOpacity")}
-              />
-            </div>
-
-            <div className="sc-sep" />
-
-            {/* Saved palettes, signed in users only */}
-            <div className="sc-field">
-              <span className="sc-cap">{t("myPalettes")}</span>
+            <Section title={t("myPalettes")} open={signedIn}>
               {!signedIn ? (
                 <p className="sc-note">{t("signInToSavePalettes")}</p>
               ) : (
@@ -1251,13 +1601,11 @@ export function PixelEditor({
                   )}
                 </>
               )}
-            </div>
+            </Section>
 
             {signedIn && (
-              <>
-                <div className="sc-sep" />
+              <Section title={t("draftNameLabel")}>
                 <label className="sc-field">
-                  <span className="sc-cap">{t("draftNameLabel")}</span>
                   <input
                     className="sc-input sm"
                     value={draftName}
@@ -1267,15 +1615,18 @@ export function PixelEditor({
                       setDirty(true);
                     }}
                     placeholder={t("draftNamePlaceholder")}
+                    aria-label={t("draftNameLabel")}
                   />
                   <span className="sc-note">{t("draftHelp")}</span>
                 </label>
-              </>
+              </Section>
             )}
 
-            <div className="sc-help">
-              {maskReady ? t("helpMasked") : t("helpPlain")} {t("helpTail")}
-            </div>
+            <Section title={t("helpTitle")} open={false}>
+              <div className="sc-help">
+                {maskReady ? t("helpMasked") : t("helpPlain")} {t("helpTail")}
+              </div>
+            </Section>
           </div>
         </aside>
       </div>

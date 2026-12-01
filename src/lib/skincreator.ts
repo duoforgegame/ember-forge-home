@@ -162,6 +162,125 @@ export const DEV_NOTE_MAX = 1000;
 export const skinRarity = (id: string | null | undefined) =>
   SKIN_RARITIES.find((r) => r.id === id) ?? null;
 
+/**
+ * Colour sets in the spirit of the Unboxed cases, so players get matching colours with one click.
+ * The first set is the general purpose palette.
+ */
+export const PRESET_PALETTES: { id: string; name: string; colors: string[] }[] = [
+  {
+    id: "volt",
+    name: "Volt",
+    colors: [
+      "#1d1d16",
+      "#3b3a24",
+      "#6b6a2e",
+      "#f2d21b",
+      "#ffe75e",
+      "#fff6b8",
+      "#9aa0a8",
+      "#e7eaee",
+    ],
+  },
+  {
+    id: "candy",
+    name: "Candy",
+    colors: [
+      "#5c2a4e",
+      "#b8467f",
+      "#ff7eb6",
+      "#ffb3d4",
+      "#ffe3f0",
+      "#7fd6ff",
+      "#c8f0ff",
+      "#fffaf0",
+    ],
+  },
+  {
+    id: "deepsea",
+    name: "Deep Sea",
+    colors: [
+      "#0b1d33",
+      "#123a5c",
+      "#1f6b8f",
+      "#2fb3c4",
+      "#7ff0e8",
+      "#e04b6a",
+      "#ffb067",
+      "#dff8ff",
+    ],
+  },
+  {
+    id: "samurai",
+    name: "Samurai",
+    colors: [
+      "#2a1010",
+      "#5c1a1a",
+      "#a3262a",
+      "#e0463f",
+      "#f2e6d0",
+      "#c9a45c",
+      "#3b3b3b",
+      "#7a7a7a",
+    ],
+  },
+  {
+    id: "nightmare",
+    name: "Nightmare",
+    colors: [
+      "#16101f",
+      "#2e1a40",
+      "#5a2d7a",
+      "#9b4dd6",
+      "#d58cff",
+      "#3dff8a",
+      "#b7ffcf",
+      "#6a6a78",
+    ],
+  },
+  {
+    id: "arcade",
+    name: "Arcade",
+    colors: [
+      "#1a1030",
+      "#3a1f6e",
+      "#ff3df0",
+      "#3df0ff",
+      "#fff23d",
+      "#ff7a1a",
+      "#2bff6a",
+      "#f4f4ff",
+    ],
+  },
+  {
+    id: "inferno",
+    name: "Inferno",
+    colors: [
+      "#2b0f08",
+      "#5e1a0b",
+      "#a8300f",
+      "#e85a12",
+      "#ff9a1f",
+      "#ffd25e",
+      "#fff2b0",
+      "#4a4a4a",
+    ],
+  },
+  {
+    id: "jungle",
+    name: "Jungle",
+    colors: [
+      "#1b2412",
+      "#2f4a1c",
+      "#4e7a2a",
+      "#7fae3c",
+      "#b9d66a",
+      "#6b4a2a",
+      "#a87a4a",
+      "#e2d2a8",
+    ],
+  },
+];
+
 export const PALETTE = [
   "#000000",
   "#1a1c2c",
@@ -253,13 +372,31 @@ const GALLERY_COLUMNS =
 let galleryHasRarity = true;
 
 /** Public, login-free read of approved and in game community skins (paginated). */
+/** Gallery filters. All optional; they only read columns the public gallery view already has. */
+export type GalleryFilter = {
+  rarity?: string | null;
+  weapon?: string | null;
+  artist?: string | null;
+  search?: string;
+  inGame?: boolean;
+};
+
 export async function fetchGallerySkins(
   offset = 0,
   limit = 20,
   sort: GallerySort = "newest",
+  filter: GalleryFilter = {},
 ): Promise<GallerySkin[]> {
   const run = (columns: string) => {
     let q = supabase.from("public_skin_gallery").select(columns);
+    if (filter.weapon) q = q.eq("weapon_name", filter.weapon);
+    if (filter.artist) q = q.eq("player_name", filter.artist);
+    if (filter.inGame) q = q.eq("status", "in_game");
+    if (filter.rarity && galleryHasRarity) q = q.eq("rarity", filter.rarity);
+    // PostgREST filter syntax: keep only characters that cannot break the or() expression.
+    const term = (filter.search ?? "").replace(/[^\p{L}\p{N} _.'-]/gu, "").trim();
+    if (term)
+      q = q.or(`skin_name.ilike.*${term}*,player_name.ilike.*${term}*,weapon_name.ilike.*${term}*`);
     q =
       sort === "top"
         ? q.order("vote_count", { ascending: false }).order("created_at", { ascending: false })
@@ -275,6 +412,30 @@ export async function fetchGallerySkins(
   const { data, error } = await run(GALLERY_COLUMNS);
   if (error) throw error;
   return (data ?? []) as unknown as GallerySkin[];
+}
+
+/** Whether the gallery view has the rarity column (set after the first gallery load). */
+export const galleryRaritySupported = () => galleryHasRarity;
+
+/** One gallery skin by id, for shared links (?skin=<id>). */
+export async function fetchGallerySkin(id: string): Promise<GallerySkin | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const cols = galleryHasRarity ? `${GALLERY_COLUMNS}, rarity` : GALLERY_COLUMNS;
+  let { data, error } = await supabase
+    .from("public_skin_gallery")
+    .select(cols)
+    .eq("id", id)
+    .maybeSingle();
+  if (error && galleryHasRarity) {
+    galleryHasRarity = false;
+    ({ data, error } = await supabase
+      .from("public_skin_gallery")
+      .select(GALLERY_COLUMNS)
+      .eq("id", id)
+      .maybeSingle());
+  }
+  if (error) throw error;
+  return (data ?? null) as unknown as GallerySkin | null;
 }
 
 /** Ids of gallery skins the signed in user already upvoted. Empty when signed out. */
