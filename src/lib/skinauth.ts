@@ -64,6 +64,7 @@ export const confirmPasswordReset = (token: string, new_password: string) =>
 export type MySubmission = {
   id: string;
   status: string;
+  rarity?: string | null;
   created_at: string;
   preview_image_url: string;
   skin_name: string | null;

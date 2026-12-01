@@ -16,6 +16,7 @@ import { PixelGlyph, PixelSpinner } from "@/components/skin/PixelGlyph";
 import { ScConfirm } from "@/components/skin/ScDialog";
 import "@/components/skin/skincreator.css";
 import { useSkinT } from "@/lib/skin-i18n";
+import { skinRarity } from "@/lib/skincreator";
 
 /** Status colours as tag colour and card rarity colour. */
 const STATUS_COLORS: Record<string, string> = {
@@ -162,11 +163,12 @@ export default function MySkins() {
                 <div className="sc-grid cards">
                   {rows.map((s) => {
                     const c = STATUS_COLORS[s.status] ?? "#5a5a68";
+                    const rar = skinRarity(s.rarity);
                     return (
                       <article
                         key={s.id}
                         className="sc-card"
-                        style={{ "--rc": c } as CSSProperties}
+                        style={{ "--rc": rar?.color ?? "#5a5a68" } as CSSProperties}
                       >
                         <span className="sc-tag corner" style={{ "--tc": c } as CSSProperties}>
                           {STATUS_KEYS[s.status] ? t(STATUS_KEYS[s.status]) : s.status}
@@ -197,6 +199,7 @@ export default function MySkins() {
                           <div className="sc-card-sub">
                             {s.weapons?.name} · {new Date(s.created_at).toLocaleDateString()}
                           </div>
+                          {rar && <div className="sc-card-rarity">{rar.label}</div>}
                         </div>
                       </article>
                     );

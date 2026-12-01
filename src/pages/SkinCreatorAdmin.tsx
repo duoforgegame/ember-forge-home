@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { adminCall, adminLogin, clearToken, uploadPressAsset } from "@/lib/api";
 import {
   fetchCategories, fetchWeapons, renderSkinWithTemplate, downloadCanvasPng,
-  type SkinSubmission, type Weapon, type WeaponCategory,
+  type SkinSubmission, type Weapon, type WeaponCategory, skinRarity,
 } from "@/lib/skincreator";
 import { SkinPreview } from "@/components/SkinPreview";
 import { rarityInfo, type CaseItem, type CaseSkin } from "@/lib/skincases";
@@ -335,6 +335,9 @@ function SubmissionsPanel() {
                 <div className="min-w-0 text-xs">
                   <div className="font-semibold text-foreground">{s.skin_name || s.weapons?.name || "Unknown weapon"}</div>
                   {s.skin_name && <div className="text-muted-foreground">{s.weapons?.name ?? "Unknown weapon"}</div>}
+                  {skinRarity(s.rarity) && (
+                    <div className="font-semibold" style={{ color: skinRarity(s.rarity)!.color }}>{skinRarity(s.rarity)!.label}</div>
+                  )}
                   <div className="text-muted-foreground">{s.player_name || "-"} · <span className="font-mono">{s.discord_name}</span></div>
                   {s.email && <div className="truncate text-muted-foreground">{s.email}</div>}
                   <div className="text-muted-foreground">{new Date(s.created_at).toLocaleString()}</div>

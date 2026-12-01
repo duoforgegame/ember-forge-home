@@ -20,6 +20,9 @@ import {
   fetchWeapons,
   submitSkin,
   uploadPreviewPng,
+  skinRarity,
+  SKIN_RARITIES,
+  type SkinRarity,
   type PixelDatum,
   type Weapon,
   type WeaponCategory,
@@ -27,15 +30,6 @@ import {
 
 type Step = "categories" | "weapons" | "editor" | "submit" | "done";
 const ORDER: Step[] = ["categories", "weapons", "editor", "submit"];
-
-/** Category tiles cycle through the in game rarity colours. */
-const RARITY = [
-  "var(--r-milspec)",
-  "var(--r-restricted)",
-  "var(--r-classified)",
-  "var(--r-covert)",
-  "var(--r-special)",
-];
 
 export default function SkinCreator() {
   const { t } = useSkinT();
@@ -59,6 +53,9 @@ export default function SkinCreator() {
   const [weapon, setWeapon] = useState<Weapon | null>(null);
   const [result, setResult] = useState<{ dataUrl: string; pixels: PixelDatum[] } | null>(null);
   const [form, setForm] = useState({ skin_name: "", player_name: "", email: "" });
+  /** Rarity the artist picks for the skin, shown on its gallery card. */
+  const [rarity, setRarity] = useState<SkinRarity | null>(null);
+  const picked = skinRarity(rarity);
   const [sending, setSending] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [draft, setDraft] = useState(resumeDraft);
@@ -130,6 +127,10 @@ export default function SkinCreator() {
       toast.error(t("skinNameRequired"));
       return;
     }
+    if (!rarity) {
+      toast.error(t("rarityRequired"));
+      return;
+    }
     if (!captchaToken) {
       toast.error(t("completeCaptcha"));
       return;
@@ -153,6 +154,7 @@ export default function SkinCreator() {
         player_name: form.player_name,
         email: form.email,
         turnstile_token: captchaToken,
+        rarity,
       });
       setStep("done");
     } catch (e) {
@@ -239,7 +241,7 @@ export default function SkinCreator() {
             <div className="sc-panel sc-empty">{t("noCategories")}</div>
           ) : (
             <div className="sc-grid cats">
-              {categories.map((c, i) => {
+              {categories.map((c) => {
                 const list = weaponsFor(c.id);
                 const art = list.find((w) => w.template_image_url)?.template_image_url;
                 return (
@@ -247,7 +249,6 @@ export default function SkinCreator() {
                     key={c.id}
                     type="button"
                     className={`sc-tile ${list.length === 0 ? "is-empty" : ""}`}
-                    style={{ "--rc": RARITY[i % RARITY.length] } as CSSProperties}
                     onClick={() => {
                       setCategory(c);
                       setStep("weapons");
@@ -369,6 +370,12 @@ export default function SkinCreator() {
                   <SkinPreview weapon={weapon} pixels={result.pixels} scale={6} />
                 </div>
                 <div
+                  className="sc-rarity-bar"
+                  style={{ "--rc": picked?.color ?? "var(--sc-line-2)" } as CSSProperties}
+                >
+                  {picked ? picked.label : t("rarityNone")}
+                </div>
+                <div
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -378,7 +385,7 @@ export default function SkinCreator() {
                   }}
                 >
                   <div>
-                    <div className="sc-b" style={{ fontSize: 22 }}>
+                    <div className="sc-b" style={{ fontSize: 22, color: picked?.color }}>
                       {form.skin_name.trim() || t("untitledSkin")}
                     </div>
                     <div className="sc-dim sc-num">
@@ -413,6 +420,25 @@ export default function SkinCreator() {
                     placeholder={t("skinNamePlaceholder")}
                   />
                 </label>
+                <div className="sc-field" role="radiogroup" aria-label={t("rarityLabel")}>
+                  <span className="sc-label">{t("rarityLabel")}</span>
+                  <div className="sc-rarities">
+                    {SKIN_RARITIES.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={rarity === r.id}
+                        className="sc-rarity"
+                        style={{ "--rc": r.color } as CSSProperties}
+                        onClick={() => setRarity(r.id)}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="sc-note">{t("rarityHint")}</span>
+                </div>
                 <label className="sc-field">
                   <span className="sc-label">{t("yourNameLabel")}</span>
                   <input
@@ -441,7 +467,7 @@ export default function SkinCreator() {
                 <button
                   type="submit"
                   className="sc-btn is-orange lg block"
-                  disabled={sending || !form.skin_name.trim() || !captchaToken}
+                  disabled={sending || !form.skin_name.trim() || !rarity || !captchaToken}
                 >
                   {sending ? (
                     <>
@@ -466,6 +492,14 @@ export default function SkinCreator() {
                   <SkinPreview weapon={weapon} pixels={result.pixels} scale={5} />
                 </div>
               )}
+              {picked && (
+                <div
+                  className="sc-rarity-bar"
+                  style={{ "--rc": picked.color, width: "100%" } as CSSProperties}
+                >
+                  {form.skin_name.trim() && <b>{form.skin_name.trim()}</b>} {picked.label}
+                </div>
+              )}
               <p>{t("doneBody")}</p>
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
                 <button
@@ -476,6 +510,7 @@ export default function SkinCreator() {
                     setWeapon(null);
                     setStep("categories");
                     setForm({ skin_name: "", player_name: form.player_name, email: form.email });
+                    setRarity(null);
                   }}
                 >
                   {t("createAnother")}

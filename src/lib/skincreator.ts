@@ -21,6 +21,7 @@ export type Weapon = {
 export type PixelDatum = { x: number; y: number; r: number; g: number; b: number; a: number };
 export type SkinSubmission = {
   id: string;
+  rarity?: SkinRarity | null;
   weapon_id: string | null;
   pixel_data: PixelDatum[];
   preview_image_url: string;
@@ -69,6 +70,7 @@ export async function submitSkin(input: {
   player_name?: string;
   email?: string;
   turnstile_token: string;
+  rarity?: SkinRarity | null;
 }) {
   // The database still stores a contact handle column, we fill it from the artist name.
   const contact = (input.player_name?.trim() || input.skin_name.trim() || "anonymous").slice(0, 120);
@@ -82,6 +84,7 @@ export async function submitSkin(input: {
     email: input.email?.trim() || null,
     discord_name: contact,
     turnstile_token: input.turnstile_token,
+    rarity: input.rarity ?? null,
   };
   // Both paths go through the edge function so the Turnstile token is verified server side.
   await skinAuthCall({ op: getSkinToken() ? "submit" : "guest_submit", ...payload }, !!getSkinToken());
@@ -124,6 +127,17 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 
 /** Curated 32-colour pixel-art palette. */
+/** Unboxed in game rarities the artist can pick for a skin, cheapest first. */
+export type SkinRarity = "mil_spec" | "restricted" | "classified" | "covert" | "special";
+export const SKIN_RARITIES: { id: SkinRarity; label: string; color: string }[] = [
+  { id: "mil_spec", label: "Mil-Spec", color: "#4b69ff" },
+  { id: "restricted", label: "Restricted", color: "#8847ff" },
+  { id: "classified", label: "Classified", color: "#d32ce6" },
+  { id: "covert", label: "Covert", color: "#eb4b4b" },
+  { id: "special", label: "Special", color: "#e4b52a" },
+];
+export const skinRarity = (id: string | null | undefined) => SKIN_RARITIES.find((r) => r.id === id) ?? null;
+
 export const PALETTE = [
   "#000000", "#1a1c2c", "#333c57", "#566c86", "#94b0c2", "#c2c3c7", "#f4f4f4", "#ffffff",
   "#5d275d", "#b13e53", "#ef7d57", "#ff9f45", "#ffcd75", "#fff5b8", "#a7f070", "#38b764",
@@ -172,6 +186,7 @@ export type GallerySkin = {
   weapon_name: string | null;
   status: string;
   vote_count: number;
+  rarity?: SkinRarity | null;
   pixel_data?: PixelDatum[] | null;
   template_image_url?: string | null;
   canvas_width?: number | null;
@@ -182,16 +197,27 @@ export type GallerySort = "newest" | "top";
 
 const GALLERY_COLUMNS =
   "id, preview_image_url, skin_name, player_name, created_at, status, weapon_name, vote_count, pixel_data, template_image_url, canvas_width, canvas_height";
+/** The rarity column only exists once the rarity migration in db/schema.sql has run. */
+let galleryHasRarity = true;
 
 /** Public, login-free read of approved and in game community skins (paginated). */
 export async function fetchGallerySkins(offset = 0, limit = 20, sort: GallerySort = "newest"): Promise<GallerySkin[]> {
-  let q = supabase.from("public_skin_gallery").select(GALLERY_COLUMNS);
-  q = sort === "top"
-    ? q.order("vote_count", { ascending: false }).order("created_at", { ascending: false })
-    : q.order("created_at", { ascending: false });
-  const { data, error } = await q.range(offset, offset + limit - 1);
+  const run = (columns: string) => {
+    let q = supabase.from("public_skin_gallery").select(columns);
+    q = sort === "top"
+      ? q.order("vote_count", { ascending: false }).order("created_at", { ascending: false })
+      : q.order("created_at", { ascending: false });
+    return q.range(offset, offset + limit - 1);
+  };
+  if (galleryHasRarity) {
+    const { data, error } = await run(`${GALLERY_COLUMNS}, rarity`);
+    if (!error) return (data ?? []) as unknown as GallerySkin[];
+    // Database not migrated yet: keep the gallery working without rarities.
+    galleryHasRarity = false;
+  }
+  const { data, error } = await run(GALLERY_COLUMNS);
   if (error) throw error;
-  return (data ?? []) as GallerySkin[];
+  return (data ?? []) as unknown as GallerySkin[];
 }
 
 /** Ids of gallery skins the signed in user already upvoted. Empty when signed out. */

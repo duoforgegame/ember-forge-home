@@ -8,6 +8,7 @@ import {
   toggleSkinUpvote,
   type GallerySkin,
   type GallerySort,
+  skinRarity,
 } from "@/lib/skincreator";
 import { useSkinT } from "@/lib/skin-i18n";
 import { PixelGlyph, PixelSpinner } from "@/components/skin/PixelGlyph";
@@ -19,18 +20,8 @@ const SORTS: { id: GallerySort; labelKey: string }[] = [
   { id: "top", labelKey: "sortTop" },
 ];
 
-/**
- * Cards get a rarity colour like skins in the game: the more upvotes, the rarer.
- * Skins that made it into the game are always gold.
- */
-function rarityColor(s: GallerySkin): string {
-  if (s.status === "in_game") return "var(--r-special)";
-  const v = Number(s.vote_count ?? 0);
-  if (v >= 10) return "var(--r-covert)";
-  if (v >= 5) return "var(--r-classified)";
-  if (v >= 2) return "var(--r-restricted)";
-  return "var(--r-milspec)";
-}
+/** Cards take the rarity the artist picked; older skins without one stay neutral. */
+const NEUTRAL = "#5a5a68";
 
 export function CommunityGallery({ userKey }: { userKey?: string | null }) {
   const { t } = useSkinT();
@@ -157,11 +148,12 @@ export function CommunityGallery({ userKey }: { userKey?: string | null }) {
           <div className="sc-grid cards">
             {skins.map((s) => {
               const mine = myVotes.has(s.id);
+              const rar = skinRarity(s.rarity);
               return (
                 <article
                   key={s.id}
                   className="sc-card"
-                  style={{ "--rc": rarityColor(s) } as CSSProperties}
+                  style={{ "--rc": rar?.color ?? NEUTRAL } as CSSProperties}
                 >
                   {s.status === "in_game" && (
                     <span className="sc-tag corner">
@@ -195,6 +187,7 @@ export function CommunityGallery({ userKey }: { userKey?: string | null }) {
                       {s.skin_name || t("untitledSkin")}
                     </div>
                     <div className="sc-card-sub">{s.weapon_name || t("unknownWeapon")}</div>
+                    {rar && <div className="sc-card-rarity">{rar.label}</div>}
                     <div className="sc-card-row">
                       <span
                         className="sc-dim"

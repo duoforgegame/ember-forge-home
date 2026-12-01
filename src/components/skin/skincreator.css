@@ -543,7 +543,7 @@ body:has(.sc)::before {
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
 }
 .sc-tile {
-  --rc: var(--r-milspec);
+  --rc: #5a5a68;
   position: relative;
   display: flex;
   align-items: center;
@@ -585,7 +585,7 @@ body:has(.sc)::before {
 .sc-tile-sub {
   margin-top: 8px;
   font-size: 16px;
-  color: color-mix(in srgb, var(--rc) 55%, #fff);
+  color: var(--sc-muted);
 }
 .sc-tile-art {
   margin-left: auto;
@@ -1241,6 +1241,72 @@ button.sc-card:hover {
   color: var(--sc-muted);
   background: var(--sc-panel-3);
   box-shadow: inset 0 0 0 3px var(--sc-rim);
+}
+
+/* ---------- rarity ---------- */
+
+.sc-rarities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 6px;
+}
+.sc-rarity {
+  position: relative;
+  height: 40px;
+  padding: 0 10px 0 18px;
+  border: 0;
+  text-align: left;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: color-mix(in srgb, var(--rc) 55%, #fff);
+  background: var(--sc-panel-3);
+  box-shadow: inset 0 0 0 3px var(--sc-rim);
+  cursor: pointer;
+}
+.sc-rarity::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 6px;
+  background: var(--rc);
+}
+.sc-rarity:hover {
+  color: #fff;
+  background: color-mix(in srgb, var(--rc) 18%, var(--sc-panel-3));
+}
+.sc-rarity[aria-checked="true"] {
+  color: #fff;
+  text-shadow: var(--sc-outline);
+  background: color-mix(in srgb, var(--rc) 55%, var(--sc-panel-3));
+  box-shadow: inset 0 0 0 3px var(--rc), inset 0 0 0 6px var(--sc-rim);
+}
+.sc-rarity:focus-visible {
+  outline: 3px solid var(--sc-gold);
+  outline-offset: 2px;
+}
+.sc-rarity-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-shadow: var(--sc-outline);
+  color: #fff;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--rc) 55%, transparent) 30%, color-mix(in srgb, var(--rc) 55%, transparent) 70%, transparent);
+  box-shadow: inset 0 -4px 0 var(--rc);
+}
+.sc-card-rarity {
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--rc);
 }
 
 /* ---------- submit / done ---------- */

@@ -92,6 +92,13 @@ async function toggleAccountVote(sb: any, userId: string, submissionId: string):
 }
 
 
+/** Rarity the artist picked for a submission, null when missing or unknown. */
+const SKIN_RARITIES = ["mil_spec", "restricted", "classified", "covert", "special"];
+function skinRarity(v: unknown): string | null {
+  const r = String(v ?? "");
+  return SKIN_RARITIES.includes(r) ? r : null;
+}
+
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
   const origin = req.headers.get("origin");
@@ -181,6 +188,7 @@ Deno.serve(async (req) => {
           player_name: body.player_name ? String(body.player_name).slice(0, 80) : null,
           discord_name,
           email: body.email ? String(body.email).slice(0, 255) : null,
+          rarity: skinRarity(body.rarity),
           status: "pending",
         });
         if (error) throw error;
@@ -208,6 +216,7 @@ Deno.serve(async (req) => {
           player_name: body.player_name ? String(body.player_name).slice(0, 80) : null,
           discord_name,
           email: body.email ? String(body.email).slice(0, 255) : null,
+          rarity: skinRarity(body.rarity),
           status: "pending",
           user_id: String(c.sub),
         });
@@ -222,7 +231,7 @@ Deno.serve(async (req) => {
         if (!claims?.sub) return json({ error: "Unauthorized" }, { status: 401 }, origin);
         const { data, error } = await sb
           .from("skin_submissions")
-          .select("id, status, created_at, preview_image_url, skin_name, player_name, discord_name, weapon_id, pixel_data, weapons(id, name, canvas_width, canvas_height, template_image_url, category_id)")
+          .select("id, status, rarity, created_at, preview_image_url, skin_name, player_name, discord_name, weapon_id, pixel_data, weapons(id, name, canvas_width, canvas_height, template_image_url, category_id)")
           .eq("user_id", String(claims.sub))
           .order("created_at", { ascending: false })
           .limit(500);

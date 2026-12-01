@@ -239,6 +239,10 @@ const en: Dict = {
 
   // Editor rework
   unsaved: "Unsaved",
+  rarityLabel: "Rarity",
+  rarityHint: "Pick how rare your skin is. The colour shows on your skin card in the gallery.",
+  rarityRequired: "Pick a rarity for your skin",
+  rarityNone: "No rarity picked",
   downloadPng: "Download PNG",
   emptySkin: "Paint at least one pixel first",
   tools: "Tools",
@@ -493,6 +497,11 @@ const de: Dict = {
 
   // Editor Rework
   unsaved: "Nicht gespeichert",
+  rarityLabel: "Seltenheit",
+  rarityHint:
+    "Wähle, wie selten dein Skin ist. Die Farbe erscheint auf deiner Skin Karte in der Galerie.",
+  rarityRequired: "Wähle eine Seltenheit für deinen Skin",
+  rarityNone: "Keine Seltenheit gewählt",
   downloadPng: "PNG herunterladen",
   emptySkin: "Male zuerst mindestens einen Pixel",
   tools: "Werkzeuge",
@@ -736,6 +745,10 @@ const zh: Dict = {
 
   // Editor rework
   unsaved: "未保存",
+  rarityLabel: "稀有度",
+  rarityHint: "选择你的皮肤有多稀有。颜色会显示在画廊中的皮肤卡片上。",
+  rarityRequired: "请为你的皮肤选择稀有度",
+  rarityNone: "未选择稀有度",
   downloadPng: "下载 PNG",
   emptySkin: "请先至少绘制一个像素",
   tools: "工具",
@@ -983,6 +996,10 @@ const ja: Dict = {
 
   // Editor rework
   unsaved: "未保存",
+  rarityLabel: "レアリティ",
+  rarityHint: "スキンのレアリティを選んでください。色はギャラリーのスキンカードに表示されます。",
+  rarityRequired: "スキンのレアリティを選んでください",
+  rarityNone: "レアリティ未選択",
   downloadPng: "PNGをダウンロード",
   emptySkin: "まず1ピクセル以上塗ってください",
   tools: "ツール",
