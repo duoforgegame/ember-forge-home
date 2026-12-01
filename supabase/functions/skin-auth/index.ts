@@ -93,10 +93,16 @@ async function toggleAccountVote(sb: any, userId: string, submissionId: string):
 
 
 /** Rarity the artist picked for a submission, null when missing or unknown. */
-const SKIN_RARITIES = ["mil_spec", "restricted", "classified", "covert", "special"];
+const SKIN_RARITIES = ["mil_spec", "restricted", "classified", "covert", "special", "exotic"];
 function skinRarity(v: unknown): string | null {
   const r = String(v ?? "");
   return SKIN_RARITIES.includes(r) ? r : null;
+}
+
+/** Note for the dev (how an Exotic skin should be animated), trimmed and capped. */
+function devNote(v: unknown): string | null {
+  const n = String(v ?? "").trim().slice(0, 1000);
+  return n || null;
 }
 
 Deno.serve(async (req) => {
@@ -189,6 +195,7 @@ Deno.serve(async (req) => {
           discord_name,
           email: body.email ? String(body.email).slice(0, 255) : null,
           rarity: skinRarity(body.rarity),
+          dev_note: devNote(body.dev_note),
           status: "pending",
         });
         if (error) throw error;
@@ -217,6 +224,7 @@ Deno.serve(async (req) => {
           discord_name,
           email: body.email ? String(body.email).slice(0, 255) : null,
           rarity: skinRarity(body.rarity),
+          dev_note: devNote(body.dev_note),
           status: "pending",
           user_id: String(c.sub),
         });

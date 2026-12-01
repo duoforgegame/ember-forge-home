@@ -1303,6 +1303,62 @@ button.sc-card:hover {
   background: linear-gradient(to right, transparent, color-mix(in srgb, var(--rc) 55%, transparent) 30%, color-mix(in srgb, var(--rc) 55%, transparent) 70%, transparent);
   box-shadow: inset 0 -4px 0 var(--rc);
 }
+/* Exotic: animated in game, so the rarity colour shimmers here too */
+.sc-rarity.is-animated::before,
+.sc-rarity-bar.is-animated,
+.sc-card.is-animated::after {
+  background-image: linear-gradient(90deg, #ff7400, #ffd27a, #ff7400, #b95400, #ff7400);
+  background-size: 300% 100%;
+  animation: sc-exotic 2.4s linear infinite;
+}
+.sc-rarity-bar.is-animated {
+  box-shadow: inset 0 -4px 0 #b95400;
+}
+.sc-card.is-animated::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  height: 5px;
+  pointer-events: none;
+}
+@keyframes sc-exotic {
+  to {
+    background-position: 300% 0;
+  }
+}
+.sc-exotic {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  background: color-mix(in srgb, #ff7400 10%, var(--sc-panel-3));
+  box-shadow: inset 0 0 0 3px #ff7400, inset 0 0 0 6px var(--sc-rim);
+}
+.sc-exotic-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ff9a3d;
+}
+.sc-exotic p {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--sc-muted);
+}
+.sc-textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
 .sc-card-rarity {
   font-size: 15px;
   font-weight: bold;
@@ -1597,6 +1653,9 @@ body:has(.sc) [data-sonner-toast] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .sc-rarity.is-animated::before,
+  .sc-rarity-bar.is-animated,
+  .sc-card.is-animated::after,
   .sc-result,
   .sc-spinner i {
     animation: none;

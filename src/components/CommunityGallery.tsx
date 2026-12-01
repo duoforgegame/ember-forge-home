@@ -152,7 +152,7 @@ export function CommunityGallery({ userKey }: { userKey?: string | null }) {
               return (
                 <article
                   key={s.id}
-                  className="sc-card"
+                  className={`sc-card ${rar?.animated ? "is-animated" : ""}`}
                   style={{ "--rc": rar?.color ?? NEUTRAL } as CSSProperties}
                 >
                   {s.status === "in_game" && (

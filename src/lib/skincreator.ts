@@ -1,7 +1,6 @@
 import { supabase } from "./supabase";
 import { getSkinToken, skinAuthCall } from "./skinauth";
 
-
 /** Configurable upload endpoint on the IONOS VPS (see server/skincreator-upload). */
 export const UPLOAD_ENDPOINT_URL =
   (import.meta.env.VITE_SKIN_UPLOAD_ENDPOINT as string | undefined) ||
@@ -22,6 +21,7 @@ export type PixelDatum = { x: number; y: number; r: number; g: number; b: number
 export type SkinSubmission = {
   id: string;
   rarity?: SkinRarity | null;
+  dev_note?: string | null;
   weapon_id: string | null;
   pixel_data: PixelDatum[];
   preview_image_url: string;
@@ -31,7 +31,10 @@ export type SkinSubmission = {
   email: string | null;
   status: string;
   created_at: string;
-  weapons?: Pick<Weapon, "id" | "name" | "category_id" | "template_image_url" | "canvas_width" | "canvas_height"> | null;
+  weapons?: Pick<
+    Weapon,
+    "id" | "name" | "category_id" | "template_image_url" | "canvas_width" | "canvas_height"
+  > | null;
 };
 
 export async function fetchCategories(): Promise<WeaponCategory[]> {
@@ -71,9 +74,13 @@ export async function submitSkin(input: {
   email?: string;
   turnstile_token: string;
   rarity?: SkinRarity | null;
+  dev_note?: string | null;
 }) {
   // The database still stores a contact handle column, we fill it from the artist name.
-  const contact = (input.player_name?.trim() || input.skin_name.trim() || "anonymous").slice(0, 120);
+  const contact = (input.player_name?.trim() || input.skin_name.trim() || "anonymous").slice(
+    0,
+    120,
+  );
   // Logged-in players submit through the edge function so the server sets user_id.
   const payload = {
     weapon_id: input.weapon_id,
@@ -85,13 +92,21 @@ export async function submitSkin(input: {
     discord_name: contact,
     turnstile_token: input.turnstile_token,
     rarity: input.rarity ?? null,
+    dev_note: input.dev_note?.trim().slice(0, DEV_NOTE_MAX) || null,
   };
   // Both paths go through the edge function so the Turnstile token is verified server side.
-  await skinAuthCall({ op: getSkinToken() ? "submit" : "guest_submit", ...payload }, !!getSkinToken());
+  await skinAuthCall(
+    { op: getSkinToken() ? "submit" : "guest_submit", ...payload },
+    !!getSkinToken(),
+  );
 }
 
 /** Renders painted pixels onto a transparent canvas (template is never baked in). */
-export function pixelsToCanvas(pixels: PixelDatum[], width: number, height: number): HTMLCanvasElement {
+export function pixelsToCanvas(
+  pixels: PixelDatum[],
+  width: number,
+  height: number,
+): HTMLCanvasElement {
   const cv = document.createElement("canvas");
   cv.width = Math.max(1, width);
   cv.height = Math.max(1, height);
@@ -100,7 +115,10 @@ export function pixelsToCanvas(pixels: PixelDatum[], width: number, height: numb
   for (const p of pixels) {
     if (p.x < 0 || p.y < 0 || p.x >= cv.width || p.y >= cv.height) continue;
     const i = (p.y * cv.width + p.x) * 4;
-    img.data[i] = p.r; img.data[i + 1] = p.g; img.data[i + 2] = p.b; img.data[i + 3] = p.a;
+    img.data[i] = p.r;
+    img.data[i + 1] = p.g;
+    img.data[i + 2] = p.b;
+    img.data[i + 3] = p.a;
   }
   ctx.putImageData(img, 0, 0);
   return cv;
@@ -125,24 +143,58 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-
 /** Curated 32-colour pixel-art palette. */
 /** Unboxed in game rarities the artist can pick for a skin, cheapest first. */
-export type SkinRarity = "mil_spec" | "restricted" | "classified" | "covert" | "special";
-export const SKIN_RARITIES: { id: SkinRarity; label: string; color: string }[] = [
-  { id: "mil_spec", label: "Mil-Spec", color: "#4b69ff" },
-  { id: "restricted", label: "Restricted", color: "#8847ff" },
-  { id: "classified", label: "Classified", color: "#d32ce6" },
-  { id: "covert", label: "Covert", color: "#eb4b4b" },
-  { id: "special", label: "Special", color: "#e4b52a" },
-];
-export const skinRarity = (id: string | null | undefined) => SKIN_RARITIES.find((r) => r.id === id) ?? null;
+export type SkinRarity = "mil_spec" | "restricted" | "classified" | "covert" | "special" | "exotic";
+/** Colours are the game's own (glow colour from web/src/core/data/generated/rarities.json, readable on dark). */
+export const SKIN_RARITIES: { id: SkinRarity; label: string; color: string; animated?: boolean }[] =
+  [
+    { id: "mil_spec", label: "Mil-Spec", color: "#5e96ff" },
+    { id: "restricted", label: "Restricted", color: "#9959ff" },
+    { id: "classified", label: "Classified", color: "#ff40b2" },
+    { id: "covert", label: "Covert", color: "#ff3333" },
+    { id: "special", label: "Special", color: "#ffe033" },
+    // Exotic skins are animated in game: the artist leaves the dev a note how it should move.
+    { id: "exotic", label: "Exotic", color: "#ff7400", animated: true },
+  ];
+/** Longest note an artist can leave the dev. */
+export const DEV_NOTE_MAX = 1000;
+export const skinRarity = (id: string | null | undefined) =>
+  SKIN_RARITIES.find((r) => r.id === id) ?? null;
 
 export const PALETTE = [
-  "#000000", "#1a1c2c", "#333c57", "#566c86", "#94b0c2", "#c2c3c7", "#f4f4f4", "#ffffff",
-  "#5d275d", "#b13e53", "#ef7d57", "#ff9f45", "#ffcd75", "#fff5b8", "#a7f070", "#38b764",
-  "#257179", "#29366f", "#3b5dc9", "#41a6f6", "#73eff7", "#b57ff5", "#e26df8", "#ff77a8",
-  "#7b3f00", "#a9662a", "#d9a066", "#eec39a", "#4b4b4b", "#7a7a7a", "#2b1d1d", "#8f1f1f",
+  "#000000",
+  "#1a1c2c",
+  "#333c57",
+  "#566c86",
+  "#94b0c2",
+  "#c2c3c7",
+  "#f4f4f4",
+  "#ffffff",
+  "#5d275d",
+  "#b13e53",
+  "#ef7d57",
+  "#ff9f45",
+  "#ffcd75",
+  "#fff5b8",
+  "#a7f070",
+  "#38b764",
+  "#257179",
+  "#29366f",
+  "#3b5dc9",
+  "#41a6f6",
+  "#73eff7",
+  "#b57ff5",
+  "#e26df8",
+  "#ff77a8",
+  "#7b3f00",
+  "#a9662a",
+  "#d9a066",
+  "#eec39a",
+  "#4b4b4b",
+  "#7a7a7a",
+  "#2b1d1d",
+  "#8f1f1f",
 ];
 
 /** Composites the weapon template underneath the painted pixels (transparent background). */
@@ -201,12 +253,17 @@ const GALLERY_COLUMNS =
 let galleryHasRarity = true;
 
 /** Public, login-free read of approved and in game community skins (paginated). */
-export async function fetchGallerySkins(offset = 0, limit = 20, sort: GallerySort = "newest"): Promise<GallerySkin[]> {
+export async function fetchGallerySkins(
+  offset = 0,
+  limit = 20,
+  sort: GallerySort = "newest",
+): Promise<GallerySkin[]> {
   const run = (columns: string) => {
     let q = supabase.from("public_skin_gallery").select(columns);
-    q = sort === "top"
-      ? q.order("vote_count", { ascending: false }).order("created_at", { ascending: false })
-      : q.order("created_at", { ascending: false });
+    q =
+      sort === "top"
+        ? q.order("vote_count", { ascending: false }).order("created_at", { ascending: false })
+        : q.order("created_at", { ascending: false });
     return q.range(offset, offset + limit - 1);
   };
   if (galleryHasRarity) {
@@ -228,10 +285,11 @@ export async function listMyUpvotes(_submissionIds: string[]): Promise<string[]>
 }
 
 /** Adds or removes the signed in user's single upvote for a skin, returns the fresh count. */
-export async function toggleSkinUpvote(submissionId: string, _currentlyVoted: boolean): Promise<{ voted: boolean; vote_count: number }> {
+export async function toggleSkinUpvote(
+  submissionId: string,
+  _currentlyVoted: boolean,
+): Promise<{ voted: boolean; vote_count: number }> {
   if (!getSkinToken()) throw new Error("Please sign in to upvote skins");
   const out = await skinAuthCall({ op: "toggle_vote", submission_id: submissionId }, true);
   return { voted: !!out?.voted, vote_count: Number(out?.vote_count ?? 0) };
 }
-
-

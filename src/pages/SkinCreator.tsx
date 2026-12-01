@@ -22,6 +22,7 @@ import {
   uploadPreviewPng,
   skinRarity,
   SKIN_RARITIES,
+  DEV_NOTE_MAX,
   type SkinRarity,
   type PixelDatum,
   type Weapon,
@@ -56,6 +57,9 @@ export default function SkinCreator() {
   /** Rarity the artist picks for the skin, shown on its gallery card. */
   const [rarity, setRarity] = useState<SkinRarity | null>(null);
   const picked = skinRarity(rarity);
+  /** Exotic only: how the dev should animate the skin. */
+  const [devNote, setDevNote] = useState("");
+  const needsNote = !!picked?.animated;
   const [sending, setSending] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [draft, setDraft] = useState(resumeDraft);
@@ -131,6 +135,10 @@ export default function SkinCreator() {
       toast.error(t("rarityRequired"));
       return;
     }
+    if (needsNote && !devNote.trim()) {
+      toast.error(t("devNoteRequired"));
+      return;
+    }
     if (!captchaToken) {
       toast.error(t("completeCaptcha"));
       return;
@@ -155,6 +163,7 @@ export default function SkinCreator() {
         email: form.email,
         turnstile_token: captchaToken,
         rarity,
+        dev_note: needsNote ? devNote : null,
       });
       setStep("done");
     } catch (e) {
@@ -370,7 +379,7 @@ export default function SkinCreator() {
                   <SkinPreview weapon={weapon} pixels={result.pixels} scale={6} />
                 </div>
                 <div
-                  className="sc-rarity-bar"
+                  className={`sc-rarity-bar ${picked?.animated ? "is-animated" : ""}`}
                   style={{ "--rc": picked?.color ?? "var(--sc-line-2)" } as CSSProperties}
                 >
                   {picked ? picked.label : t("rarityNone")}
@@ -429,7 +438,7 @@ export default function SkinCreator() {
                         type="button"
                         role="radio"
                         aria-checked={rarity === r.id}
-                        className="sc-rarity"
+                        className={`sc-rarity ${r.animated ? "is-animated" : ""}`}
                         style={{ "--rc": r.color } as CSSProperties}
                         onClick={() => setRarity(r.id)}
                       >
@@ -439,6 +448,29 @@ export default function SkinCreator() {
                   </div>
                   <span className="sc-note">{t("rarityHint")}</span>
                 </div>
+                {needsNote && (
+                  <div className="sc-exotic">
+                    <div className="sc-exotic-head">
+                      <PixelGlyph name="star" size={16} /> {t("exoticTitle")}
+                    </div>
+                    <p>{t("exoticHint")}</p>
+                    <label className="sc-field">
+                      <span className="sc-label">{t("devNoteLabel")}</span>
+                      <textarea
+                        className="sc-input sc-textarea"
+                        value={devNote}
+                        maxLength={DEV_NOTE_MAX}
+                        rows={4}
+                        required
+                        onChange={(e) => setDevNote(e.target.value)}
+                        placeholder={t("devNotePlaceholder")}
+                      />
+                      <span className="sc-note sc-num" style={{ textAlign: "right" }}>
+                        {devNote.length} / {DEV_NOTE_MAX}
+                      </span>
+                    </label>
+                  </div>
+                )}
                 <label className="sc-field">
                   <span className="sc-label">{t("yourNameLabel")}</span>
                   <input
@@ -467,7 +499,13 @@ export default function SkinCreator() {
                 <button
                   type="submit"
                   className="sc-btn is-orange lg block"
-                  disabled={sending || !form.skin_name.trim() || !rarity || !captchaToken}
+                  disabled={
+                    sending ||
+                    !form.skin_name.trim() ||
+                    !rarity ||
+                    (needsNote && !devNote.trim()) ||
+                    !captchaToken
+                  }
                 >
                   {sending ? (
                     <>
@@ -494,13 +532,14 @@ export default function SkinCreator() {
               )}
               {picked && (
                 <div
-                  className="sc-rarity-bar"
+                  className={`sc-rarity-bar ${picked.animated ? "is-animated" : ""}`}
                   style={{ "--rc": picked.color, width: "100%" } as CSSProperties}
                 >
                   {form.skin_name.trim() && <b>{form.skin_name.trim()}</b>} {picked.label}
                 </div>
               )}
               <p>{t("doneBody")}</p>
+              {picked?.animated && <p className="sc-orange">{t("exoticDone")}</p>}
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
                 <button
                   type="button"
@@ -511,6 +550,7 @@ export default function SkinCreator() {
                     setStep("categories");
                     setForm({ skin_name: "", player_name: form.player_name, email: form.email });
                     setRarity(null);
+                    setDevNote("");
                   }}
                 >
                   {t("createAnother")}

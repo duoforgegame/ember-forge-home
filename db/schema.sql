@@ -958,4 +958,17 @@ alter view public.public_skin_gallery set (security_invoker = off);
 grant select on public.public_skin_gallery to anon, authenticated;
 grant all on public.public_skin_gallery to service_role;
 
+-- ============================================================
+-- Skin Creator: Exotic rarity. Exotic skins are animated in the
+-- game, so the artist leaves the dev a note how it should move.
+-- The note is only visible to the admin, not in the public gallery.
+-- ============================================================
+alter table public.skin_submissions add column if not exists dev_note text;
+alter table public.skin_submissions drop constraint if exists skin_submissions_dev_note_check;
+alter table public.skin_submissions add constraint skin_submissions_dev_note_check
+  check (dev_note is null or char_length(dev_note) <= 1000);
+alter table public.skin_submissions drop constraint if exists skin_submissions_rarity_check;
+alter table public.skin_submissions add constraint skin_submissions_rarity_check
+  check (rarity is null or rarity in ('mil_spec', 'restricted', 'classified', 'covert', 'special', 'exotic'));
+
 notify pgrst, 'reload schema';

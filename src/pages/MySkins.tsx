@@ -167,7 +167,7 @@ export default function MySkins() {
                     return (
                       <article
                         key={s.id}
-                        className="sc-card"
+                        className={`sc-card ${rar?.animated ? "is-animated" : ""}`}
                         style={{ "--rc": rar?.color ?? "#5a5a68" } as CSSProperties}
                       >
                         <span className="sc-tag corner" style={{ "--tc": c } as CSSProperties}>

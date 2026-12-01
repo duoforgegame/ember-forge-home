@@ -240,6 +240,15 @@ const en: Dict = {
   // Editor rework
   unsaved: "Unsaved",
   rarityLabel: "Rarity",
+  exoticTitle: "Exotic skin",
+  exoticHint:
+    "Exotic skins are animated in the game. Leave the dev a note how your skin should move: what glows, pulses, flows or flickers, which colours change and how fast. The dev animates the skin if it makes it into the game.",
+  devNoteLabel: "Note for the dev",
+  devNotePlaceholder:
+    "Example: the flames on the barrel flicker slowly, the eye on the stock glows brighter every second.",
+  devNoteRequired: "Tell the dev how your Exotic skin should be animated",
+  exoticDone:
+    "Your note for the dev is saved with the skin. If the skin makes it into the game, the dev animates it from your note.",
   rarityHint: "Pick how rare your skin is. The colour shows on your skin card in the gallery.",
   rarityRequired: "Pick a rarity for your skin",
   rarityNone: "No rarity picked",
@@ -498,6 +507,15 @@ const de: Dict = {
   // Editor Rework
   unsaved: "Nicht gespeichert",
   rarityLabel: "Seltenheit",
+  exoticTitle: "Exotic Skin",
+  exoticHint:
+    "Exotic Skins sind im Spiel animiert. Hinterlasse dem Dev eine Notiz, wie sich dein Skin bewegen soll: was leuchtet, pulsiert, fließt oder flackert, welche Farben wechseln und wie schnell. Der Dev animiert den Skin, wenn er ins Spiel kommt.",
+  devNoteLabel: "Notiz für den Dev",
+  devNotePlaceholder:
+    "Beispiel: Die Flammen am Lauf flackern langsam, das Auge am Schaft leuchtet jede Sekunde heller auf.",
+  devNoteRequired: "Beschreibe dem Dev, wie dein Exotic Skin animiert werden soll",
+  exoticDone:
+    "Deine Notiz für den Dev ist mit dem Skin gespeichert. Wenn der Skin ins Spiel kommt, animiert der Dev ihn nach deiner Notiz.",
   rarityHint:
     "Wähle, wie selten dein Skin ist. Die Farbe erscheint auf deiner Skin Karte in der Galerie.",
   rarityRequired: "Wähle eine Seltenheit für deinen Skin",
@@ -746,6 +764,13 @@ const zh: Dict = {
   // Editor rework
   unsaved: "未保存",
   rarityLabel: "稀有度",
+  exoticTitle: "Exotic 皮肤",
+  exoticHint:
+    "Exotic 皮肤在游戏中是动态的。请给开发者留言，说明你的皮肤应该如何动：哪些部分发光、脉动、流动或闪烁，哪些颜色变化以及速度。如果皮肤进入游戏，开发者会为它制作动画。",
+  devNoteLabel: "给开发者的留言",
+  devNotePlaceholder: "例如：枪管上的火焰缓慢闪烁，枪托上的眼睛每秒变亮一次。",
+  devNoteRequired: "请告诉开发者你的 Exotic 皮肤应如何动画",
+  exoticDone: "你给开发者的留言已随皮肤保存。如果皮肤进入游戏，开发者会按照你的留言制作动画。",
   rarityHint: "选择你的皮肤有多稀有。颜色会显示在画廊中的皮肤卡片上。",
   rarityRequired: "请为你的皮肤选择稀有度",
   rarityNone: "未选择稀有度",
@@ -997,6 +1022,14 @@ const ja: Dict = {
   // Editor rework
   unsaved: "未保存",
   rarityLabel: "レアリティ",
+  exoticTitle: "Exotic スキン",
+  exoticHint:
+    "Exotic スキンはゲーム内でアニメーションします。スキンの動き方を開発者へのメモに書いてください。光る、脈打つ、流れる、ちらつく部分、変わる色、速さなど。スキンがゲームに採用されたら、開発者がアニメーションを付けます。",
+  devNoteLabel: "開発者へのメモ",
+  devNotePlaceholder: "例：銃身の炎がゆっくり揺らめき、ストックの目が毎秒明るく光る。",
+  devNoteRequired: "Exotic スキンのアニメーション方法を開発者に伝えてください",
+  exoticDone:
+    "開発者へのメモはスキンと一緒に保存されました。スキンがゲームに採用されたら、メモをもとにアニメーションを付けます。",
   rarityHint: "スキンのレアリティを選んでください。色はギャラリーのスキンカードに表示されます。",
   rarityRequired: "スキンのレアリティを選んでください",
   rarityNone: "レアリティ未選択",

@@ -338,6 +338,11 @@ function SubmissionsPanel() {
                   {skinRarity(s.rarity) && (
                     <div className="font-semibold" style={{ color: skinRarity(s.rarity)!.color }}>{skinRarity(s.rarity)!.label}</div>
                   )}
+                  {s.dev_note && (
+                    <div className="mt-1 whitespace-pre-wrap rounded-sm border border-orange-500/60 bg-orange-500/10 p-2 text-foreground">
+                      <span className="font-semibold text-orange-500">Note for the dev: </span>{s.dev_note}
+                    </div>
+                  )}
                   <div className="text-muted-foreground">{s.player_name || "-"} · <span className="font-mono">{s.discord_name}</span></div>
                   {s.email && <div className="truncate text-muted-foreground">{s.email}</div>}
                   <div className="text-muted-foreground">{new Date(s.created_at).toLocaleString()}</div>
