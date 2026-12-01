@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, LogIn, LogOut, UserPlus, Images } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { getSkinUser, requestPasswordReset, skinLogin, skinLogout, skinRegister, type SkinUser } from "@/lib/skinauth";
+import {
+  getSkinUser,
+  requestPasswordReset,
+  skinLogin,
+  skinLogout,
+  skinRegister,
+  type SkinUser,
+} from "@/lib/skinauth";
 import { useSkinT } from "@/lib/skin-i18n";
+import { PixelGlyph, PixelSpinner } from "@/components/skin/PixelGlyph";
+import { ScDialog } from "@/components/skin/ScDialog";
 
 type Mode = "login" | "register" | "forgot" | null;
 
@@ -23,19 +27,36 @@ export function SkinAccountBar({ onUserChange }: { onUserChange?: (u: SkinUser |
   const [resetSent, setResetSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const apply = (u: SkinUser | null) => { setUser(u); onUserChange?.(u); };
+  const apply = (u: SkinUser | null) => {
+    setUser(u);
+    onUserChange?.(u);
+  };
 
-  const close = () => { setMode(null); setPassword(""); setConfirm(""); setResetSent(false); };
+  const close = () => {
+    setMode(null);
+    setPassword("");
+    setConfirm("");
+    setResetSent(false);
+  };
 
   const submit = async () => {
-    if (mode === "register" && password !== confirm) { toast.error(t("passwordsNoMatch")); return; }
+    if (busy || !username.trim() || !password) return;
+    if (mode === "register" && password !== confirm) {
+      toast.error(t("passwordsNoMatch"));
+      return;
+    }
     setBusy(true);
     try {
-      const u = mode === "register"
-        ? await skinRegister(username.trim(), password, email.trim() || undefined)
-        : await skinLogin(username.trim(), password);
+      const u =
+        mode === "register"
+          ? await skinRegister(username.trim(), password, email.trim() || undefined)
+          : await skinLogin(username.trim(), password);
       apply(u);
-      toast.success(mode === "register" ? `${t("accountCreated")}, ${u.username}!` : `${t("welcomeBack")}, ${u.username}!`);
+      toast.success(
+        mode === "register"
+          ? `${t("accountCreated")}, ${u.username}!`
+          : `${t("welcomeBack")}, ${u.username}!`,
+      );
       close();
     } catch (e) {
       toast.error((e as Error).message || t("somethingWrong"));
@@ -45,6 +66,7 @@ export function SkinAccountBar({ onUserChange }: { onUserChange?: (u: SkinUser |
   };
 
   const sendReset = async () => {
+    if (busy || !identifier.trim()) return;
     setBusy(true);
     try {
       await requestPasswordReset(identifier.trim());
@@ -56,135 +78,199 @@ export function SkinAccountBar({ onUserChange }: { onUserChange?: (u: SkinUser |
     }
   };
 
+  const title =
+    mode === "register"
+      ? t("createAccount")
+      : mode === "forgot"
+        ? t("forgotPassword")
+        : t("signIn");
+  const description = resetSent
+    ? t("resetSentShort")
+    : mode === "forgot"
+      ? t("resetDescription")
+      : t("signInDescription");
+
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card/60 p-3 text-sm">
+      <div className={`sc-panel sc-account ${user ? "is-user" : ""}`}>
+        <span className="sc-avatar">
+          <PixelGlyph name="user" size={18} />
+        </span>
         {user ? (
           <>
-            <span className="text-muted-foreground">
-              {t("signedInAs")} <span className="font-semibold text-foreground">{user.username}</span>
-            </span>
-            <div className="ml-auto flex flex-wrap gap-2">
-              <Button asChild size="sm" variant="outline">
-                <Link to="/skincreator/my-skins"><Images className="mr-1.5 h-3.5 w-3.5" /> {t("mySkins")}</Link>
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => { skinLogout(); apply(null); }}>
-                <LogOut className="mr-1.5 h-3.5 w-3.5" /> {t("signOut")}
-              </Button>
+            <div className="sc-grow">
+              {t("signedInAs")} <strong>{user.username}</strong>
+            </div>
+            <div className="sc-account-actions">
+              <Link to="/skincreator/my-skins" className="sc-btn sm">
+                <PixelGlyph name="images" size={18} /> {t("mySkins")}
+              </Link>
+              <button
+                type="button"
+                className="sc-btn sm is-ghost"
+                onClick={() => {
+                  skinLogout();
+                  apply(null);
+                }}
+              >
+                <PixelGlyph name="door" size={18} /> {t("signOut")}
+              </button>
             </div>
           </>
         ) : (
           <>
-            <span className="text-muted-foreground">
-              {t("guestLine1")} <span className="font-semibold text-foreground">{t("guestAsGuest")}</span>
+            <div className="sc-grow">
+              {t("guestLine1")} <strong>{t("guestAsGuest")}</strong>
               {t("guestLine2")}
-            </span>
-            <div className="ml-auto flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => setMode("login")}>
-                <LogIn className="mr-1.5 h-3.5 w-3.5" /> {t("signIn")}
-              </Button>
-              <Button size="sm" onClick={() => setMode("register")}>
-                <UserPlus className="mr-1.5 h-3.5 w-3.5" /> {t("createAccount")}
-              </Button>
+            </div>
+            <div className="sc-account-actions">
+              <button type="button" className="sc-btn sm" onClick={() => setMode("login")}>
+                {t("signIn")}
+              </button>
+              <button
+                type="button"
+                className="sc-btn sm is-orange"
+                onClick={() => setMode("register")}
+              >
+                <PixelGlyph name="plus" size={18} /> {t("createAccount")}
+              </button>
             </div>
           </>
         )}
       </div>
 
-      <Dialog open={mode !== null} onOpenChange={(o) => (o ? null : close())}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>
-              {mode === "register" ? t("createAccount") : mode === "forgot" ? t("forgotPassword") : t("signIn")}
-            </DialogTitle>
-            <DialogDescription>
-              {resetSent
-                ? t("resetSentShort")
-                : mode === "forgot"
-                ? t("resetDescription")
-                : t("signInDescription")}
-            </DialogDescription>
-          </DialogHeader>
-
-          {mode === "forgot" ? (
-            <div className="space-y-3">
-              {resetSent ? (
-                <>
-                  <p className="text-sm text-muted-foreground">{t("resetSentLong")}</p>
-                  <Button className="w-full" variant="outline" onClick={() => { setResetSent(false); setMode("login"); }}>
-                    {t("backToSignIn")}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="sa-ident">{t("usernameOrEmail")}</Label>
-                    <Input
-                      id="sa-ident" value={identifier} maxLength={255}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && identifier.trim() && sendReset()}
-                    />
-                  </div>
-                  <Button className="w-full" onClick={sendReset} disabled={busy || !identifier.trim()}>
-                    {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} {t("sendResetLink")}
-                  </Button>
-                  <button className="w-full text-center text-xs text-muted-foreground hover:text-primary" onClick={() => setMode("login")}>
-                    {t("backToSignIn")}
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="sa-user">{t("username")}</Label>
-                <Input id="sa-user" value={username} maxLength={24} autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="sa-pass">{t("password")}</Label>
-                <Input
-                  id="sa-pass" type="password" value={password} maxLength={200}
-                  autoComplete={mode === "register" ? "new-password" : "current-password"}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && mode !== "register") submit(); }}
-                />
-              </div>
-              {mode === "register" && (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="sa-confirm">{t("confirmPassword")}</Label>
-                    <Input id="sa-confirm" type="password" value={confirm} maxLength={200} autoComplete="new-password" onChange={(e) => setConfirm(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="sa-email">{t("emailOptionalReset")}</Label>
-                    <Input
-                      id="sa-email" type="email" value={email} maxLength={255} autoComplete="email"
-                      onChange={(e) => setEmail(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && submit()}
-                    />
-                    <p className="text-[11px] text-muted-foreground">{t("noEmailWarning")}</p>
-                  </div>
-                </>
-              )}
-              <Button className="w-full" onClick={submit} disabled={busy || !username.trim() || !password}>
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                {mode === "register" ? t("createAccount") : t("signIn")}
-              </Button>
-              {mode === "login" && (
-                <button className="w-full text-center text-xs text-muted-foreground hover:text-primary" onClick={() => setMode("forgot")}>
-                  {t("forgotPassword")}
-                </button>
-              )}
+      <ScDialog
+        open={mode !== null}
+        onOpenChange={(o) => (o ? null : close())}
+        title={title}
+        description={description}
+      >
+        {mode === "forgot" ? (
+          resetSent ? (
+            <>
+              <p className="sc-dialog-desc">{t("resetSentLong")}</p>
               <button
-                className="w-full text-center text-xs text-muted-foreground hover:text-primary"
-                onClick={() => setMode(mode === "register" ? "login" : "register")}
+                type="button"
+                className="sc-btn block"
+                onClick={() => {
+                  setResetSent(false);
+                  setMode("login");
+                }}
               >
-                {mode === "register" ? t("haveAccount") : t("noAccountYet")}
+                {t("backToSignIn")}
               </button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            </>
+          ) : (
+            <form
+              className="sc-panel-b"
+              style={{ padding: 0 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendReset();
+              }}
+            >
+              <label className="sc-field">
+                <span className="sc-label">{t("usernameOrEmail")}</span>
+                <input
+                  className="sc-input"
+                  value={identifier}
+                  maxLength={255}
+                  autoFocus
+                  onChange={(e) => setIdentifier(e.target.value)}
+                />
+              </label>
+              <button
+                type="submit"
+                className="sc-btn is-orange block"
+                disabled={busy || !identifier.trim()}
+              >
+                {busy && <PixelSpinner />} {t("sendResetLink")}
+              </button>
+              <button type="button" className="sc-link" onClick={() => setMode("login")}>
+                {t("backToSignIn")}
+              </button>
+            </form>
+          )
+        ) : (
+          <form
+            className="sc-panel-b"
+            style={{ padding: 0 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+          >
+            <label className="sc-field">
+              <span className="sc-label">{t("username")}</span>
+              <input
+                className="sc-input"
+                value={username}
+                maxLength={24}
+                autoComplete="username"
+                autoFocus
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </label>
+            <label className="sc-field">
+              <span className="sc-label">{t("password")}</span>
+              <input
+                className="sc-input"
+                type="password"
+                value={password}
+                maxLength={200}
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            {mode === "register" && (
+              <>
+                <label className="sc-field">
+                  <span className="sc-label">{t("confirmPassword")}</span>
+                  <input
+                    className="sc-input"
+                    type="password"
+                    value={confirm}
+                    maxLength={200}
+                    autoComplete="new-password"
+                    onChange={(e) => setConfirm(e.target.value)}
+                  />
+                </label>
+                <label className="sc-field">
+                  <span className="sc-label">{t("emailOptionalReset")}</span>
+                  <input
+                    className="sc-input"
+                    type="email"
+                    value={email}
+                    maxLength={255}
+                    autoComplete="email"
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <span className="sc-note">{t("noEmailWarning")}</span>
+                </label>
+              </>
+            )}
+            <button
+              type="submit"
+              className="sc-btn is-orange block"
+              disabled={busy || !username.trim() || !password}
+            >
+              {busy && <PixelSpinner />} {mode === "register" ? t("createAccount") : t("signIn")}
+            </button>
+            {mode === "login" && (
+              <button type="button" className="sc-link" onClick={() => setMode("forgot")}>
+                {t("forgotPassword")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="sc-link"
+              onClick={() => setMode(mode === "register" ? "login" : "register")}
+            >
+              {mode === "register" ? t("haveAccount") : t("noAccountYet")}
+            </button>
+          </form>
+        )}
+      </ScDialog>
     </>
   );
 }

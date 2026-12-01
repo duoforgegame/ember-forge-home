@@ -181,7 +181,6 @@ const en: Dict = {
   draftDeleted: "Draft deleted",
   draftDeleteFailed: "Could not delete the draft",
 
-
   // Reset password page
   newPassword1: "New",
   newPassword2: "password",
@@ -223,7 +222,8 @@ const en: Dict = {
   caseNameLabel: "Case name",
   caseNamePlaceholder: "Give your case a name",
   yourApprovedSkins: "Your approved skins",
-  caseNoApprovedSkins: "You have no approved skins yet. Once the team approves a skin, it shows up here.",
+  caseNoApprovedSkins:
+    "You have no approved skins yet. Once the team approves a skin, it shows up here.",
   caseContents: "Skins in this case",
   dragSkinsHere: "Drag your skins here, or click a skin to add it.",
   skinsWord: "skins",
@@ -237,6 +237,31 @@ const en: Dict = {
   deleteCaseBody: "Are you sure you want to delete this case? This action cannot be undone.",
   caseDeleted: "Case deleted",
 
+  // Editor rework
+  unsaved: "Unsaved",
+  downloadPng: "Download PNG",
+  emptySkin: "Paint at least one pixel first",
+  tools: "Tools",
+  toggleGrid: "Pixel grid",
+  fitZoom: "Fit",
+  brushSize: "Brush size",
+  livePreview: "Live preview",
+  livePreviewHint: "Small size, so you can check how the skin reads at a glance.",
+  keyTools: "Brush, eraser, fill, picker, pan",
+  rightClick: "Right click",
+  keyErase: "Erases while painting",
+  keyPan: "Hold to move the canvas",
+  keyUndo: "Undo and redo",
+  wheel: "Wheel",
+  keyZoom: "Zoom in and out",
+  paints: "Paints",
+  recentColours: "Recent",
+  rightClickRemove: "right click removes it",
+  paintThis: "Paint this weapon",
+  leaveTitle: "Leave the editor?",
+  leaveBody: "Your painting is not saved yet. If you leave now, it is lost.",
+  leave: "Leave",
+  stay: "Keep painting",
 };
 
 const de: Dict = {
@@ -288,8 +313,7 @@ const de: Dict = {
   signOut: "Abmelden",
   guestLine1: "Du erstellst gerade",
   guestAsGuest: "als Gast",
-  guestLine2:
-    ", kein Konto nötig. Erstelle eines, um den Status deiner Einsendungen zu verfolgen.",
+  guestLine2: ", kein Konto nötig. Erstelle eines, um den Status deiner Einsendungen zu verfolgen.",
   signIn: "Anmelden",
   createAccount: "Konto erstellen",
   forgotPassword: "Passwort vergessen?",
@@ -307,8 +331,7 @@ const de: Dict = {
   password: "Passwort",
   confirmPassword: "Passwort bestätigen",
   emailOptionalReset: "E-Mail (optional, zum Zurücksetzen des Passworts)",
-  noEmailWarning:
-    "Ohne E-Mail kann dein Passwort nicht zurückgesetzt werden, wenn du es vergisst.",
+  noEmailWarning: "Ohne E-Mail kann dein Passwort nicht zurückgesetzt werden, wenn du es vergisst.",
   haveAccount: "Schon ein Konto? Anmelden",
   noAccountYet: "Noch kein Konto? Jetzt erstellen",
   passwordsNoMatch: "Passwörter stimmen nicht überein",
@@ -331,7 +354,8 @@ const de: Dict = {
   template: "Vorlage",
   clearCanvas: "Leinwand leeren",
   clearCanvasTitle: "Diesen Fortschritt löschen?",
-  clearCanvasBody: "Bist du sicher, dass du diesen Fortschritt löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+  clearCanvasBody:
+    "Bist du sicher, dass du diesen Fortschritt löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
   palette: "Palette",
   colour: "Farbe",
   brushOpacity: "Deckkraft",
@@ -348,7 +372,8 @@ const de: Dict = {
   paletteNameRequired: "Bitte gib deiner Palette einen Namen",
   deletePalette: "Palette löschen",
   deletePaletteTitle: "Diese Palette löschen?",
-  deletePaletteBody: "Bist du sicher, dass du diese Palette löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+  deletePaletteBody:
+    "Bist du sicher, dass du diese Palette löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
   currentColours: "Aktuelle Farben",
   helpMasked:
     "Du kannst nur innerhalb der Waffenform malen. Der abgedunkelte Bereich wird ignoriert. Das Füllwerkzeug füllt passende Pixel und stoppt an den Kanten der Waffe.",
@@ -406,11 +431,11 @@ const de: Dict = {
   untitledDraft: "Unbenannter Entwurf",
   continueEditing: "Weiterbearbeiten",
   deleteDraftTitle: "Diesen Entwurf löschen?",
-  deleteDraftBody: "Bist du sicher, dass du diesen Skin löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+  deleteDraftBody:
+    "Bist du sicher, dass du diesen Skin löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
   deleteDraftConfirm: "Löschen",
   draftDeleted: "Entwurf gelöscht",
   draftDeleteFailed: "Entwurf konnte nicht gelöscht werden",
-
 
   newPassword1: "Neues",
   newPassword2: "Passwort",
@@ -426,8 +451,7 @@ const de: Dict = {
   hiwTitle: "So funktioniert der Skin Creator",
   hiwDescription: "Eine kurze Anleitung vom ersten Pixel bis zur Community-Galerie.",
   hiwStep1Title: "1. Kategorie wählen",
-  hiwStep1Body:
-    "Wähle zuerst eine Waffenkategorie, zum Beispiel Sturmgewehre oder Messer.",
+  hiwStep1Body: "Wähle zuerst eine Waffenkategorie, zum Beispiel Sturmgewehre oder Messer.",
   hiwStep2Title: "2. Waffe auswählen",
   hiwStep2Body:
     "Jede Waffe hat ihre eigene Leinwandgröße und Vorlage. Die Form der Vorlage ist das, was du bemalst.",
@@ -451,7 +475,8 @@ const de: Dict = {
   caseNameLabel: "Case-Name",
   caseNamePlaceholder: "Gib deiner Case einen Namen",
   yourApprovedSkins: "Deine freigegebenen Skins",
-  caseNoApprovedSkins: "Du hast noch keine freigegebenen Skins. Sobald das Team einen Skin freigibt, erscheint er hier.",
+  caseNoApprovedSkins:
+    "Du hast noch keine freigegebenen Skins. Sobald das Team einen Skin freigibt, erscheint er hier.",
   caseContents: "Skins in dieser Case",
   dragSkinsHere: "Zieh deine Skins hierher, oder klicke einen Skin an.",
   skinsWord: "Skins",
@@ -462,9 +487,35 @@ const de: Dict = {
   mySubmittedCases: "Meine eingereichten Cases",
   noCasesYet: "Du hast noch keine Case eingereicht.",
   deleteCaseTitle: "Diese Case löschen?",
-  deleteCaseBody: "Bist du sicher, dass du diese Case löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+  deleteCaseBody:
+    "Bist du sicher, dass du diese Case löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
   caseDeleted: "Case gelöscht",
 
+  // Editor Rework
+  unsaved: "Nicht gespeichert",
+  downloadPng: "PNG herunterladen",
+  emptySkin: "Male zuerst mindestens einen Pixel",
+  tools: "Werkzeuge",
+  toggleGrid: "Pixelraster",
+  fitZoom: "Einpassen",
+  brushSize: "Pinselgröße",
+  livePreview: "Live Vorschau",
+  livePreviewHint: "Klein angezeigt, damit du siehst, ob der Skin auf einen Blick wirkt.",
+  keyTools: "Pinsel, Radierer, Füllen, Pipette, Verschieben",
+  rightClick: "Rechtsklick",
+  keyErase: "Radiert beim Malen",
+  keyPan: "Gedrückt halten zum Verschieben",
+  keyUndo: "Rückgängig und Wiederholen",
+  wheel: "Mausrad",
+  keyZoom: "Rein und raus zoomen",
+  paints: "Malt",
+  recentColours: "Zuletzt benutzt",
+  rightClickRemove: "Rechtsklick entfernt sie",
+  paintThis: "Diese Waffe bemalen",
+  leaveTitle: "Editor verlassen?",
+  leaveBody: "Dein Bild ist noch nicht gespeichert. Wenn du jetzt gehst, ist es weg.",
+  leave: "Verlassen",
+  stay: "Weiter malen",
 };
 
 const zh: Dict = {
@@ -633,7 +684,6 @@ const zh: Dict = {
   draftDeleted: "草稿已删除",
   draftDeleteFailed: "无法删除草稿",
 
-
   newPassword1: "新",
   newPassword2: "密码",
   linkInvalid: "链接无效或已过期。",
@@ -684,6 +734,31 @@ const zh: Dict = {
   deleteCaseBody: "确定要删除这个武器箱吗？此操作无法撤销。",
   caseDeleted: "武器箱已删除",
 
+  // Editor rework
+  unsaved: "未保存",
+  downloadPng: "下载 PNG",
+  emptySkin: "请先至少绘制一个像素",
+  tools: "工具",
+  toggleGrid: "像素网格",
+  fitZoom: "适应",
+  brushSize: "画笔大小",
+  livePreview: "实时预览",
+  livePreviewHint: "以小尺寸显示，方便你一眼看出皮肤效果。",
+  keyTools: "画笔、橡皮擦、填充、取色、移动",
+  rightClick: "右键",
+  keyErase: "绘制时擦除",
+  keyPan: "按住以移动画布",
+  keyUndo: "撤销和重做",
+  wheel: "滚轮",
+  keyZoom: "放大和缩小",
+  paints: "当前颜色",
+  recentColours: "最近使用",
+  rightClickRemove: "右键删除",
+  paintThis: "绘制这把武器",
+  leaveTitle: "离开编辑器？",
+  leaveBody: "你的作品还没有保存。现在离开将会丢失。",
+  leave: "离开",
+  stay: "继续绘制",
 };
 
 const ja: Dict = {
@@ -735,16 +810,14 @@ const ja: Dict = {
   signOut: "ログアウト",
   guestLine1: "現在",
   guestAsGuest: "ゲストとして",
-  guestLine2:
-    "作成しています。アカウントは不要です。作成すると投稿の状況を追跡できます。",
+  guestLine2: "作成しています。アカウントは不要です。作成すると投稿の状況を追跡できます。",
   signIn: "ログイン",
   createAccount: "アカウント作成",
   forgotPassword: "パスワードをお忘れですか？",
   resetDescription:
     "ユーザー名またはメールアドレスを入力してください。メールが登録されていればリセットリンクを送信します。",
   resetSentShort: "受信トレイでリセットリンクをご確認ください。",
-  signInDescription:
-    "メールは不要です。ユーザー名とパスワードだけで投稿を追跡できます。",
+  signInDescription: "メールは不要です。ユーザー名とパスワードだけで投稿を追跡できます。",
   resetSentLong:
     "このメールアドレスのアカウントが存在する場合、パスワードをリセットするリンクを送信しました。リンクの有効期限は1時間です。受信トレイと、見当たらない場合は迷惑メールフォルダもご確認ください。",
   backToSignIn: "ログインに戻る",
@@ -827,8 +900,7 @@ const ja: Dict = {
   mySkinsTitle1: "マイ",
   mySkinsTitle2: "スキン",
   skinCreator: "スキンクリエイター",
-  signInToSeeSubmissions:
-    "投稿を見るには、スキンクリエイターのページでログインしてください。",
+  signInToSeeSubmissions: "投稿を見るには、スキンクリエイターのページでログインしてください。",
   goToSkinCreator: "スキンクリエイターへ",
   noSubmissionsYet: "まだスキンを投稿していません。",
   createFirstSkin: "最初のスキンを作る",
@@ -856,7 +928,6 @@ const ja: Dict = {
   deleteDraftConfirm: "削除する",
   draftDeleted: "下書きを削除しました",
   draftDeleteFailed: "下書きを削除できませんでした",
-
 
   newPassword1: "新しい",
   newPassword2: "パスワード",
@@ -910,6 +981,31 @@ const ja: Dict = {
   deleteCaseBody: "このケースを削除してもよろしいですか。この操作は元に戻せません。",
   caseDeleted: "ケースを削除しました",
 
+  // Editor rework
+  unsaved: "未保存",
+  downloadPng: "PNGをダウンロード",
+  emptySkin: "まず1ピクセル以上塗ってください",
+  tools: "ツール",
+  toggleGrid: "ピクセルグリッド",
+  fitZoom: "全体表示",
+  brushSize: "ブラシサイズ",
+  livePreview: "ライブプレビュー",
+  livePreviewHint: "小さく表示して、スキンがひと目でどう見えるか確認できます。",
+  keyTools: "ブラシ、消しゴム、塗りつぶし、スポイト、移動",
+  rightClick: "右クリック",
+  keyErase: "描きながら消す",
+  keyPan: "押したままキャンバスを移動",
+  keyUndo: "元に戻す、やり直す",
+  wheel: "ホイール",
+  keyZoom: "ズームイン、ズームアウト",
+  paints: "描画色",
+  recentColours: "最近の色",
+  rightClickRemove: "右クリックで削除",
+  paintThis: "この武器を塗る",
+  leaveTitle: "エディターを離れますか",
+  leaveBody: "作品はまだ保存されていません。今離れると失われます。",
+  leave: "離れる",
+  stay: "描き続ける",
 };
 
 const DICTS: Record<SkinLang, Dict> = { en, de, zh, ja };

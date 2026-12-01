@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowBigUp, Loader2 } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { SkinPreview } from "@/components/SkinPreview";
 import { getSkinToken } from "@/lib/skinauth";
 import {
@@ -12,6 +10,7 @@ import {
   type GallerySort,
 } from "@/lib/skincreator";
 import { useSkinT } from "@/lib/skin-i18n";
+import { PixelGlyph, PixelSpinner } from "@/components/skin/PixelGlyph";
 
 const PAGE_SIZE = 20;
 
@@ -20,7 +19,20 @@ const SORTS: { id: GallerySort; labelKey: string }[] = [
   { id: "top", labelKey: "sortTop" },
 ];
 
-export function CommunityGallery() {
+/**
+ * Cards get a rarity colour like skins in the game: the more upvotes, the rarer.
+ * Skins that made it into the game are always gold.
+ */
+function rarityColor(s: GallerySkin): string {
+  if (s.status === "in_game") return "var(--r-special)";
+  const v = Number(s.vote_count ?? 0);
+  if (v >= 10) return "var(--r-covert)";
+  if (v >= 5) return "var(--r-classified)";
+  if (v >= 2) return "var(--r-restricted)";
+  return "var(--r-milspec)";
+}
+
+export function CommunityGallery({ userKey }: { userKey?: string | null }) {
   const { t } = useSkinT();
   const [skins, setSkins] = useState<GallerySkin[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +44,7 @@ export function CommunityGallery() {
   const signedIn = !!getSkinToken();
 
   const markVoted = async (rows: GallerySkin[]) => {
+    if (!getSkinToken() || rows.length === 0) return;
     try {
       const ids = await listMyUpvotes(rows.map((r) => r.id));
       setMyVotes((prev) => new Set([...prev, ...ids]));
@@ -62,7 +75,18 @@ export function CommunityGallery() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sort]);
+
+  // Signing in or out on the same page: refresh which skins carry my vote.
+  useEffect(() => {
+    if (!userKey) {
+      setMyVotes(new Set());
+      return;
+    }
+    void markVoted(skins);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userKey]);
 
   const loadMore = async () => {
     setMore(true);
@@ -86,7 +110,8 @@ export function CommunityGallery() {
       const { voted, vote_count } = await toggleSkinUpvote(id, mine);
       setMyVotes((prev) => {
         const next = new Set(prev);
-        if (voted) next.add(id); else next.delete(id);
+        if (voted) next.add(id);
+        else next.delete(id);
         return next;
       });
       setSkins((prev) => prev.map((s) => (s.id === id ? { ...s, vote_count } : s)));
@@ -98,50 +123,52 @@ export function CommunityGallery() {
   };
 
   return (
-    <section className="mt-20 border-t border-border pt-10">
-      <h2 className="font-display text-2xl font-bold tracking-tight">
-        {t("galleryTitle1")} <span className="text-primary">{t("galleryTitle2")}</span>
-      </h2>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        {t("galleryIntro")}
-      </p>
-
-      <div className="mt-5 flex flex-wrap gap-2">
-        {SORTS.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => setSort(s.id)}
-            className={`rounded-sm border px-3 py-1 text-xs uppercase tracking-wider transition-colors ${
-              sort === s.id
-                ? "border-primary/60 bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:text-foreground"
-            }`}
-            aria-pressed={sort === s.id}
-          >
-            {t(s.labelKey)}
-          </button>
-        ))}
+    <section className="sc-gallery">
+      <div className="sc-gallery-head">
+        <div>
+          <h2 className="sc-h2">
+            {t("galleryTitle1")} <em>{t("galleryTitle2")}</em>
+          </h2>
+          <p>{t("galleryIntro")}</p>
+        </div>
+        <div className="sc-chips">
+          {SORTS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="sc-chip"
+              onClick={() => setSort(s.id)}
+              aria-pressed={sort === s.id}
+            >
+              {t(s.labelKey)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
-        <div className="mt-6 flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> {t("loadingGallery")}…
+        <div className="sc-loading">
+          <PixelSpinner /> {t("loadingGallery")}
         </div>
       ) : skins.length === 0 ? (
-        <p className="mt-6 text-sm text-muted-foreground">{t("noApprovedSkins")}</p>
+        <div className="sc-panel sc-empty">{t("noApprovedSkins")}</div>
       ) : (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sc-grid cards">
             {skins.map((s) => {
               const mine = myVotes.has(s.id);
               return (
-                <article key={s.id} className="overflow-hidden rounded-lg border border-border bg-card">
-                  <div className="relative flex h-36 items-center justify-center bg-[#111] p-3">
-                    {s.status === "in_game" && (
-                      <span className="absolute left-2 top-2 rounded-sm border border-primary/60 bg-primary/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-primary">
-                        {t("inGame")}
-                      </span>
-                    )}
+                <article
+                  key={s.id}
+                  className="sc-card"
+                  style={{ "--rc": rarityColor(s) } as CSSProperties}
+                >
+                  {s.status === "in_game" && (
+                    <span className="sc-tag corner">
+                      <PixelGlyph name="star" size={12} /> {t("inGame")}
+                    </span>
+                  )}
+                  <div className="sc-card-art">
                     {Array.isArray(s.pixel_data) && s.pixel_data.length > 0 ? (
                       <SkinPreview
                         weapon={{
@@ -158,37 +185,46 @@ export function CommunityGallery() {
                         src={s.preview_image_url}
                         alt={s.skin_name || s.weapon_name || "Community skin"}
                         loading="lazy"
-                        className="max-h-full max-w-full"
-                        style={{ imageRendering: "pixelated" }}
                       />
                     ) : (
-                      <span className="text-xs text-muted-foreground">{t("noPreview")}</span>
+                      <span className="sc-dim">{t("noPreview")}</span>
                     )}
                   </div>
-                  <div className="p-3">
-                    <div className="text-sm font-semibold">{s.skin_name || t("untitledSkin")}</div>
-                    <div className="text-xs text-muted-foreground">{s.weapon_name || t("unknownWeapon")}</div>
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <div className="sc-card-body">
+                    <div className="sc-card-name" title={s.skin_name || undefined}>
+                      {s.skin_name || t("untitledSkin")}
+                    </div>
+                    <div className="sc-card-sub">{s.weapon_name || t("unknownWeapon")}</div>
+                    <div className="sc-card-row">
+                      <span
+                        className="sc-dim"
+                        style={{
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
                         {t("by")} {s.player_name?.trim() || t("anonymous")}
                       </span>
-                      <Button
-                        variant={mine ? "default" : "outline"}
-                        size="sm"
-                        className="h-7 gap-1 px-2"
+                      <button
+                        type="button"
+                        className="sc-vote"
                         onClick={() => vote(s.id)}
                         disabled={voting === s.id}
                         aria-pressed={mine}
                         aria-label={mine ? t("removeUpvote") : t("upvoteThis")}
-                        title={signedIn ? (mine ? t("removeUpvote") : t("upvoteThis")) : t("signInToUpvoteShort")}
+                        title={
+                          signedIn
+                            ? mine
+                              ? t("removeUpvote")
+                              : t("upvoteThis")
+                            : t("signInToUpvoteShort")
+                        }
                       >
-                        {voting === s.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <ArrowBigUp className="h-3.5 w-3.5" />
-                        )}
-                        <span className="text-xs tabular-nums">{Number(s.vote_count ?? 0)}</span>
-                      </Button>
+                        {voting === s.id ? <PixelSpinner /> : <PixelGlyph name="up" size={14} />}
+                        <span className="sc-num">{Number(s.vote_count ?? 0)}</span>
+                      </button>
                     </div>
                   </div>
                 </article>
@@ -197,16 +233,16 @@ export function CommunityGallery() {
           </div>
 
           {hasMore && (
-            <div className="mt-6 flex justify-center">
-              <Button variant="outline" onClick={loadMore} disabled={more}>
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 26 }}>
+              <button type="button" className="sc-btn" onClick={loadMore} disabled={more}>
                 {more ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("loading")}…
+                    <PixelSpinner /> {t("loading")}
                   </>
                 ) : (
                   t("loadMore")
                 )}
-              </Button>
+              </button>
             </div>
           )}
         </>

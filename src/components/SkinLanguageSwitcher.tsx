@@ -13,13 +13,16 @@ const LANGS: { code: SkinLang; label: string; flag: string }[] = [
   { code: "ja", label: "日本語", flag: flagJp },
 ];
 
-
-
 const STORAGE_KEY = "skincreator_lang";
 
 export function getSkinLang(): SkinLang {
-  const v = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-  return (LANGS.some((l) => l.code === v) ? (v as SkinLang) : "en");
+  let v: string | null = null;
+  try {
+    v = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+  } catch {
+    /* storage blocked: stay on English */
+  }
+  return LANGS.some((l) => l.code === v) ? (v as SkinLang) : "en";
 }
 
 export function SkinLanguageSwitcher({ className = "" }: { className?: string }) {
@@ -29,12 +32,17 @@ export function SkinLanguageSwitcher({ className = "" }: { className?: string })
 
   const pick = (code: SkinLang) => {
     setLang(code);
-    localStorage.setItem(STORAGE_KEY, code);
+    try {
+      localStorage.setItem(STORAGE_KEY, code);
+    } catch {
+      /* not persisted */
+    }
+    document.documentElement.lang = code;
     window.dispatchEvent(new CustomEvent("skinlangchange", { detail: code }));
   };
 
   return (
-    <div className={`flex items-center gap-1 ${className}`}>
+    <div className={`sc-langs ${className}`} role="group" aria-label="Language">
       {LANGS.map((l) => (
         <button
           key={l.code}
@@ -43,15 +51,10 @@ export function SkinLanguageSwitcher({ className = "" }: { className?: string })
           title={l.label}
           aria-label={l.label}
           aria-pressed={lang === l.code}
-          className={`flex items-center justify-center rounded-sm border p-1 transition-colors ${
-            lang === l.code
-              ? "border-primary/60 bg-primary/10 opacity-100"
-              : "border-border opacity-50 hover:opacity-100 hover:border-primary/40"
-          }`}
+          className="sc-flag"
         >
-          <img src={l.flag} alt="" aria-hidden className="h-4 w-6 object-cover" />
+          <img src={l.flag} alt="" aria-hidden />
         </button>
-
       ))}
     </div>
   );

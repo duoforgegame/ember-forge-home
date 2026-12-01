@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { PixelGlyph, PixelSpinner } from "@/components/skin/PixelGlyph";
+import "@/components/skin/skincreator.css";
 import { confirmPasswordReset } from "@/lib/skinauth";
 import { SkinLanguageSwitcher } from "@/components/SkinLanguageSwitcher";
 import { useSkinT } from "@/lib/skin-i18n";
@@ -19,8 +17,14 @@ export default function ResetPassword() {
   const [done, setDone] = useState(false);
 
   const submit = async () => {
-    if (password.length < 8) { toast.error(t("passwordTooShort")); return; }
-    if (password !== confirm) { toast.error(t("passwordsNoMatch")); return; }
+    if (password.length < 8) {
+      toast.error(t("passwordTooShort"));
+      return;
+    }
+    if (password !== confirm) {
+      toast.error(t("passwordsNoMatch"));
+      return;
+    }
     setBusy(true);
     try {
       await confirmPasswordReset(token, password);
@@ -33,45 +37,70 @@ export default function ResetPassword() {
   };
 
   return (
-    <main className="min-h-screen bg-background pb-24 pt-10">
-      <div className="mx-auto w-full max-w-md px-4">
-        <div className="flex items-start justify-between gap-4">
-          <Link to="/skincreator" className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground hover:text-primary">
-            <ArrowLeft className="h-3.5 w-3.5" /> {t("skinCreator")}
+    <main className="sc">
+      <div className="sc-wrap" style={{ maxWidth: 520 }}>
+        <header className="sc-top">
+          <Link to="/skincreator" className="sc-crumb">
+            <PixelGlyph name="back" size={16} /> {t("skinCreator")}
           </Link>
           <SkinLanguageSwitcher />
-        </div>
-        <h1 className="mt-4 font-display text-3xl font-bold tracking-tight">
-          {t("newPassword1")} <span className="text-primary">{t("newPassword2")}</span>
-        </h1>
+        </header>
 
-        <div className="mt-6 space-y-4 rounded-lg border border-border bg-card p-5">
+        <div className="sc-panel" style={{ marginTop: 32 }}>
+          <div className="sc-panel-h">
+            {t("newPassword1")} {t("newPassword2")}
+          </div>
           {!token ? (
-            <p className="text-sm text-destructive">{t("linkInvalid")}</p>
+            <div className="sc-panel-b">
+              <p className="sc-red">{t("linkInvalid")}</p>
+            </div>
           ) : done ? (
-            <>
-              <p className="text-sm text-muted-foreground">{t("passwordChanged")}</p>
-              <Button asChild className="w-full"><Link to="/skincreator">{t("goToSkinCreator")}</Link></Button>
-            </>
+            <div className="sc-panel-b">
+              <p className="sc-muted">{t("passwordChanged")}</p>
+              <Link to="/skincreator" className="sc-btn is-orange block">
+                {t("goToSkinCreator")}
+              </Link>
+            </div>
           ) : (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="rp-pass">{t("newPasswordLabel")}</Label>
-                <Input id="rp-pass" type="password" value={password} maxLength={200} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="rp-confirm">{t("confirmPassword")}</Label>
-                <Input
-                  id="rp-confirm" type="password" value={confirm} maxLength={200} autoComplete="new-password"
-                  onChange={(e) => setConfirm(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && submit()}
+            <form
+              className="sc-panel-b"
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+              }}
+            >
+              <label className="sc-field">
+                <span className="sc-label">{t("newPasswordLabel")}</span>
+                <input
+                  className="sc-input"
+                  type="password"
+                  value={password}
+                  maxLength={200}
+                  autoComplete="new-password"
+                  autoFocus
+                  onChange={(e) => setPassword(e.target.value)}
                 />
-              </div>
-              <Button className="w-full" onClick={submit} disabled={busy || !password || !confirm}>
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} {t("savePassword")}
-              </Button>
-              <p className="text-[11px] text-muted-foreground">{t("resetLinkNote")}</p>
-            </>
+              </label>
+              <label className="sc-field">
+                <span className="sc-label">{t("confirmPassword")}</span>
+                <input
+                  className="sc-input"
+                  type="password"
+                  value={confirm}
+                  maxLength={200}
+                  autoComplete="new-password"
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+              </label>
+              <button
+                type="submit"
+                className="sc-btn is-orange block"
+                disabled={busy || !password || !confirm}
+              >
+                {busy && <PixelSpinner />} {t("savePassword")}
+              </button>
+              <p className="sc-note">{t("resetLinkNote")}</p>
+            </form>
           )}
         </div>
       </div>
