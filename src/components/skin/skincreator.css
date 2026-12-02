@@ -2092,3 +2092,19 @@ button.sc-card-open:focus-visible {
     display: none;
   }
 }
+
+/* Dialog content never forces a sideways scrollbar: grid children may shrink, the skin scales down. */
+.sc-dialog.sc-dialog {
+  overflow-x: hidden;
+}
+.sc-dialog > *,
+.sc-dialog .sc-dialog-b {
+  min-width: 0;
+}
+.sc-detail-art {
+  min-width: 0;
+  overflow: hidden;
+}
+.sc-detail-art > div {
+  max-width: 100%;
+}

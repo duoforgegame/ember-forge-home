@@ -28,6 +28,17 @@ const SORTS: { id: GallerySort; labelKey: string }[] = [
 /** Cards take the rarity the artist picked; older skins without one stay neutral. */
 const NEUTRAL = "#5a5a68";
 
+/**
+ * Biggest whole pixel zoom that shows the entire skin in the detail view (about 640 x 360 px),
+ * so long rifles and tall knives both fit without scrolling. On small screens the preview
+ * shrinks further with max-width.
+ */
+const fitScale = (s: GallerySkin) => {
+  const w = s.canvas_width || 64;
+  const h = s.canvas_height || 32;
+  return Math.max(1, Math.min(8, Math.floor(Math.min(640 / w, 360 / h))));
+};
+
 const skinWeapon = (s: GallerySkin) => ({
   name: s.weapon_name || "",
   template_image_url: s.template_image_url || "",
@@ -399,13 +410,17 @@ export function CommunityGallery({
         }}
         title={detail?.skin_name || t("untitledSkin")}
         accent={detailRarity?.color}
-        wide
+        huge
       >
         {detail && (
           <>
             <div className="sc-detail-art">
               {Array.isArray(detail.pixel_data) && detail.pixel_data.length > 0 ? (
-                <SkinPreview weapon={skinWeapon(detail)} pixels={detail.pixel_data} scale={6} />
+                <SkinPreview
+                  weapon={skinWeapon(detail)}
+                  pixels={detail.pixel_data}
+                  scale={fitScale(detail)}
+                />
               ) : detail.preview_image_url ? (
                 <img
                   src={detail.preview_image_url}

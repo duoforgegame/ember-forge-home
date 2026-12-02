@@ -9,6 +9,7 @@ export function ScDialog({
   description,
   accent,
   wide = false,
+  huge = false,
   children,
 }: {
   open: boolean;
@@ -17,12 +18,14 @@ export function ScDialog({
   description?: ReactNode;
   accent?: string;
   wide?: boolean;
+  /** Extra wide, for showing a skin large. */
+  huge?: boolean;
   children?: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`sc-dialog max-h-[88vh] overflow-y-auto ${wide ? "sm:max-w-xl" : "sm:max-w-md"}`}
+        className={`sc-dialog max-h-[88vh] overflow-y-auto ${huge ? "sm:max-w-3xl" : wide ? "sm:max-w-xl" : "sm:max-w-md"}`}
         style={accent ? ({ "--ac": accent } as CSSProperties) : undefined}
       >
         <DialogTitle className="sc-dialog-h">{title}</DialogTitle>
